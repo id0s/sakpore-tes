@@ -63,11 +63,11 @@ const navLinks = [
           alt="Logo Sakpore SMKN 2 Pekalongan"
           class="w-10 h-10 rounded-full object-cover ring-2 ring-[#014530]/15 group-hover:scale-105 transition-transform"
         />
-        <div class="leading-tight">
-          <div class="text-xl font-extrabold tracking-tight text-[#014530]">
-            SAK<span class="text-[#E51F2C]">PORE</span>
+        <div class="leading-none space-y-0.5">
+          <div class="font-display text-[22px] font-bold tracking-[-0.015em] text-[#014530]">
+            Sakpore<span class="text-[#E51F2C]">.</span>
           </div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+          <div class="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
             SMKN 2 Pekalongan
           </div>
         </div>

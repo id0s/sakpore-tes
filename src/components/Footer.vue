@@ -17,11 +17,11 @@ const STORE_CONFIG = catalogStore.settings
             alt="Logo Sakpore"
             class="w-11 h-11 rounded-full bg-white p-0.5 object-cover"
           />
-          <div>
-            <div class="text-xl font-extrabold text-white tracking-tight">
-              SAK<span class="text-[#E51F2C]">PORE</span>
+          <div class="leading-none space-y-1">
+            <div class="font-display text-[22px] font-bold text-white tracking-[-0.015em]">
+              Sakpore<span class="text-[#E51F2C]">.</span>
             </div>
-            <div class="text-[11px] font-semibold text-emerald-200 uppercase tracking-wider">
+            <div class="text-[10px] font-semibold text-emerald-200 uppercase tracking-[0.14em]">
               {{ STORE_CONFIG.schoolName }}
             </div>
           </div>
