@@ -50,36 +50,6 @@ const navLinks = [
           : 'border-slate-200/80 bg-white/95'
     "
   >
-    <!-- Top Info Strip -->
-    <div
-      class="text-white text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-4"
-      :class="
-        uiTheme.isShadcn
-          ? 'bg-zinc-950'
-          : uiTheme.isBaseUi
-            ? 'bg-stone-900'
-            : 'bg-[#014530]'
-      "
-    >
-      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 min-w-0">
-          <span class="inline-block w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#E51F2C] animate-pulse shrink-0"></span>
-          <span class="truncate">Business Center Resmi <strong>SMK Negeri 2 Pekalongan</strong></span>
-        </div>
-        <div class="flex items-center gap-3 shrink-0">
-          <span
-            v-if="!uiTheme.isClassic"
-            class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold tracking-wide"
-          >
-            {{ uiTheme.meta.label }}
-          </span>
-          <span class="hidden sm:inline text-emerald-100">
-            Pembayaran: <strong class="text-white">QRIS &amp; COD</strong>
-          </span>
-        </div>
-      </div>
-    </div>
-
     <!-- Main Header -->
     <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Brand -->
