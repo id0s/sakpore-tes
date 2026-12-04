@@ -128,98 +128,141 @@ const adminWaUrl = computed(
             transform: `translateX(calc(-${currentSlide * 100}% + ${dragDeltaX}px))`,
           }"
         >
-          <!-- SHADCN-VUE & BASE UI LIGHT BENTO / EDITORIAL SLIDE LAYOUT -->
-          <template v-if="uiTheme.isShadcn || uiTheme.isBaseUi">
+          <!-- PORT 8082: SHADCN-VUE (DARK ZINC BENTO + STATUS STACK) -->
+          <template v-if="uiTheme.isShadcn">
             <div
               v-for="banner in HERO_BANNERS"
               :key="banner.id"
-              class="w-full shrink-0 grid grid-cols-1 md:grid-cols-12 items-center gap-5 sm:gap-8 p-5 pb-12 sm:p-10 md:pb-12"
-              :class="
-                uiTheme.isShadcn
-                  ? 'bg-zinc-50 text-zinc-950'
-                  : 'bg-white text-stone-950'
-              "
+              class="w-full shrink-0 grid grid-cols-1 md:grid-cols-12 gap-3 sm:gap-4 p-3 sm:p-4 pb-12 bg-zinc-100/80"
             >
-              <div class="md:col-span-7 space-y-3.5 sm:space-y-4 order-2 md:order-1">
-                <span
-                  class="inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold border"
-                  :class="
-                    uiTheme.isShadcn
-                      ? 'rounded-md bg-white border-zinc-200 text-zinc-700'
-                      : 'rounded-full bg-stone-100 border-stone-200 text-stone-700'
-                  "
-                >
-                  <span
-                    class="w-2 h-2 rounded-full"
-                    :class="banner.accent === 'red' ? 'bg-[#E51F2C]' : 'bg-[#014530]'"
-                  ></span>
-                  {{ banner.badge }}
-                </span>
+              <!-- Left Bento Card: High-Contrast Dark Zinc -->
+              <div class="md:col-span-7 rounded-xl bg-zinc-950 text-white p-5 sm:p-8 flex flex-col justify-between gap-5 border border-zinc-800">
+                <div class="space-y-3.5">
+                  <div class="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-zinc-900 border border-zinc-800 text-[11px] font-mono text-zinc-300">
+                    <span
+                      class="w-2 h-2 rounded-full"
+                      :class="banner.accent === 'red' ? 'bg-[#E51F2C]' : 'bg-emerald-400'"
+                    ></span>
+                    {{ banner.badge }}
+                  </div>
 
-                <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-bold leading-[1.12] tracking-[-0.025em]">
-                  <span>{{ banner.titlePrefix }}</span>
-                  <span :class="banner.accent === 'red' ? 'text-[#E51F2C]' : 'text-[#014530]'">
-                    {{ banner.titleHighlight }}
-                  </span>
-                </h1>
+                  <h1 class="text-2xl sm:text-4xl font-semibold leading-[1.12] tracking-[-0.03em] text-white">
+                    <span>{{ banner.titlePrefix }}</span>
+                    <span :class="banner.accent === 'red' ? 'text-rose-400' : 'text-emerald-400'">
+                      {{ banner.titleHighlight }}
+                    </span>
+                  </h1>
 
-                <p class="text-xs sm:text-[15px] leading-relaxed max-w-lg" :class="uiTheme.isShadcn ? 'text-zinc-500' : 'text-stone-500'">
-                  {{ banner.subtitle }}
-                </p>
-
-                <div v-if="banner.highlights?.length" class="hidden sm:flex flex-wrap gap-2">
-                  <span
-                    v-for="tag in banner.highlights"
-                    :key="tag"
-                    class="px-2.5 py-1 text-[11px] font-semibold border"
-                    :class="
-                      uiTheme.isShadcn
-                        ? 'rounded-md bg-white border-zinc-200 text-zinc-700'
-                        : 'rounded-full bg-stone-50 border-stone-200 text-stone-700'
-                    "
-                  >
-                    ✓ {{ tag }}
-                  </span>
+                  <p class="text-xs sm:text-sm text-zinc-400 leading-relaxed max-w-lg">
+                    {{ banner.subtitle }}
+                  </p>
                 </div>
 
-                <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
-                  <RouterLink
-                    :to="banner.ctaTo"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-white transition-colors"
-                    :class="
-                      uiTheme.isShadcn
-                        ? 'rounded-md bg-zinc-950 hover:bg-zinc-800'
-                        : 'rounded-full bg-[#014530] hover:bg-[#012e20] px-6'
-                    "
-                  >
-                    {{ banner.ctaLabel }}
-                    <ArrowRight class="w-4 h-4" />
-                  </RouterLink>
-                  <RouterLink
-                    to="/lacak"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold border transition-colors"
-                    :class="
-                      uiTheme.isShadcn
-                        ? 'rounded-md bg-white border-zinc-200 hover:bg-zinc-100 text-zinc-900'
-                        : 'rounded-full bg-white border-stone-300 hover:bg-stone-50 text-stone-800 px-6'
-                    "
-                  >
-                    Lacak Pesanan
-                  </RouterLink>
+                <div class="space-y-4">
+                  <div class="flex flex-wrap items-center gap-2.5">
+                    <RouterLink
+                      :to="banner.ctaTo"
+                      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-white hover:bg-zinc-200 text-zinc-950 text-xs sm:text-sm font-semibold transition-colors"
+                    >
+                      {{ banner.ctaLabel }}
+                      <ArrowRight class="w-4 h-4" />
+                    </RouterLink>
+                    <RouterLink
+                      to="/lacak"
+                      class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-200 text-xs sm:text-sm font-medium transition-colors"
+                    >
+                      Lacak Pesanan
+                    </RouterLink>
+                  </div>
+
+                  <div class="pt-3 border-t border-zinc-800/90 flex flex-wrap gap-x-5 gap-y-1 text-[11px] font-mono text-zinc-400">
+                    <span v-for="tag in banner.highlights" :key="tag">→ {{ tag }}</span>
+                  </div>
                 </div>
               </div>
 
-              <div class="md:col-span-5 order-1 md:order-2">
-                <div
-                  class="overflow-hidden border aspect-[16/10]"
-                  :class="uiTheme.isShadcn ? 'rounded-lg border-zinc-200 bg-white' : 'rounded-2xl border-stone-200 bg-stone-100'"
-                >
+              <!-- Right Bento Column: Illustration + Live Store Status Card -->
+              <div class="md:col-span-5 flex flex-col gap-3 sm:gap-4">
+                <div class="rounded-xl border border-zinc-200 bg-white overflow-hidden flex-1 min-h-[170px] sm:min-h-[210px]">
                   <img
                     v-if="banner.image"
                     :src="banner.image"
                     :alt="banner.badge"
                     draggable="false"
                     class="w-full h-full object-cover object-right pointer-events-none select-none"
+                  />
+                </div>
+                <div class="rounded-xl border border-zinc-200 bg-white p-3.5 sm:p-4 flex items-center justify-between gap-3">
+                  <div>
+                    <div class="text-[11px] font-mono text-zinc-500">SAKPORE • SMKN 2 PEKALONGAN</div>
+                    <div class="text-xs sm:text-sm font-semibold text-zinc-950 mt-0.5">
+                      Sinkronisasi Real-time MySQL Aktif
+                    </div>
+                  </div>
+                  <div class="flex gap-1.5 shrink-0">
+                    <span class="px-2 py-1 rounded bg-emerald-50 border border-emerald-200 text-[#014530] text-[10px] font-semibold">QRIS</span>
+                    <span class="px-2 py-1 rounded bg-rose-50 border border-rose-200 text-[#E51F2C] text-[10px] font-semibold">COD</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- PORT 8083: BASE UI (CENTERED SWISS EDITORIAL + PANORAMIC GALLERY) -->
+          <template v-else-if="uiTheme.isBaseUi">
+            <div
+              v-for="banner in HERO_BANNERS"
+              :key="banner.id"
+              class="w-full shrink-0 bg-[#f5f3ef] text-stone-950 px-5 pt-7 pb-12 sm:px-10 sm:pt-10 sm:pb-14 flex flex-col items-center text-center gap-5 sm:gap-6"
+            >
+              <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-stone-200 text-[11px] font-semibold text-stone-700">
+                <span
+                  class="w-2 h-2 rounded-full"
+                  :class="banner.accent === 'red' ? 'bg-[#E51F2C]' : 'bg-[#014530]'"
+                ></span>
+                {{ banner.badge }}
+              </span>
+
+              <div class="max-w-2xl space-y-3">
+                <h1 class="text-2xl sm:text-4xl lg:text-[44px] font-bold leading-[1.12] tracking-[-0.03em] text-stone-950">
+                  <span>{{ banner.titlePrefix }}</span>
+                  <span
+                    class="italic font-semibold"
+                    :class="banner.accent === 'red' ? 'text-[#E51F2C]' : 'text-[#014530]'"
+                  >
+                    {{ banner.titleHighlight }}
+                  </span>
+                </h1>
+                <p class="text-xs sm:text-[15px] text-stone-600 leading-relaxed max-w-xl mx-auto">
+                  {{ banner.subtitle }}
+                </p>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">
+                <RouterLink
+                  :to="banner.ctaTo"
+                  class="inline-flex items-center gap-2 px-6 py-2.5 sm:py-3 rounded-full bg-[#014530] hover:bg-[#012e20] text-white text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  {{ banner.ctaLabel }}
+                  <ArrowRight class="w-4 h-4" />
+                </RouterLink>
+                <RouterLink
+                  to="/lacak"
+                  class="inline-flex items-center gap-2 px-6 py-2.5 sm:py-3 rounded-full bg-white border border-stone-300 hover:bg-stone-50 text-stone-800 text-xs sm:text-sm font-semibold transition-colors"
+                >
+                  Lacak Pesanan
+                </RouterLink>
+              </div>
+
+              <!-- Panoramic Framed Illustration Showcase -->
+              <div class="w-full max-w-4xl rounded-2xl border border-stone-200 bg-white p-1.5 sm:p-2">
+                <div class="rounded-xl overflow-hidden h-40 sm:h-52 lg:h-60">
+                  <img
+                    v-if="banner.image"
+                    :src="banner.image"
+                    :alt="banner.badge"
+                    draggable="false"
+                    class="w-full h-full object-cover object-center pointer-events-none select-none"
                   />
                 </div>
               </div>
