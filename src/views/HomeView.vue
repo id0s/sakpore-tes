@@ -2,8 +2,6 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import {
   ArrowRight,
-  ChevronLeft,
-  ChevronRight,
   Flame,
   ShieldCheck,
   QrCode,
@@ -131,7 +129,7 @@ const adminWaUrl = computed(
           <div
             v-for="banner in HERO_BANNERS"
             :key="banner.id"
-            class="w-full shrink-0 relative px-6 py-10 sm:px-14 sm:py-16 text-white"
+            class="w-full shrink-0 relative px-6 py-10 sm:px-12 sm:py-16 text-white"
             :class="
               banner.accent === 'red'
                 ? 'bg-gradient-to-br from-[#b91520] via-[#E51F2C] to-[#014530]'
@@ -172,24 +170,6 @@ const adminWaUrl = computed(
             </div>
           </div>
         </div>
-
-        <!-- Carousel Controls (Visible on Mobile & Desktop) -->
-        <button
-          type="button"
-          @click.stop="prevSlide"
-          class="flex absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer z-20 transition-colors"
-          aria-label="Slide sebelumnya"
-        >
-          <ChevronLeft class="w-4 h-4 sm:w-5 sm:h-5" />
-        </button>
-        <button
-          type="button"
-          @click.stop="nextSlide"
-          class="flex absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer z-20 transition-colors"
-          aria-label="Slide berikutnya"
-        >
-          <ChevronRight class="w-4 h-4 sm:w-5 sm:h-5" />
-        </button>
 
         <!-- Dots + Slide Indicator -->
         <div class="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 px-3 py-1.5 rounded-full bg-black/20 backdrop-blur-xs">
