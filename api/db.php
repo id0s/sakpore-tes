@@ -18,6 +18,7 @@ function getPdo(): PDO
         return $pdo;
     }
 
+    date_default_timezone_set('Asia/Jakarta');
     $cfg = getDbConfig();
     $rootDsn = "mysql:host={$cfg['host']};port={$cfg['port']};charset=utf8mb4";
     $options = [
@@ -27,6 +28,7 @@ function getPdo(): PDO
     ];
 
     $pdo = new PDO($rootDsn, $cfg['user'], $cfg['pass'], $options);
+    $pdo->exec("SET time_zone = '+07:00'");
     $pdo->exec("CREATE DATABASE IF NOT EXISTS `{$cfg['name']}` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
     $pdo->exec("USE `{$cfg['name']}`");
 

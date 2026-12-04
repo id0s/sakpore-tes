@@ -233,10 +233,9 @@ if ($method === 'POST' && $route === '/auth/login') {
     $pdo->prepare('DELETE FROM admin_login_attempts WHERE attempt_key = ?')->execute([$attemptKey]);
     $token = bin2hex(random_bytes(24));
     $expiresAtTs = time() + 4 * 3600;
-    $expiresAtSql = date('Y-m-d H:i:s', $expiresAtTs);
 
-    $pdo->prepare('INSERT INTO admin_sessions (token, admin_id, expires_at) VALUES (?, ?, ?)')
-        ->execute([$token, $user['id'], $expiresAtSql]);
+    $pdo->prepare('INSERT INTO admin_sessions (token, admin_id, expires_at) VALUES (?, ?, DATE_ADD(NOW(), INTERVAL 4 HOUR))')
+        ->execute([$token, $user['id']]);
 
     jsonResponse([
         'ok' => true,
