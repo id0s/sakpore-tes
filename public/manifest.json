@@ -1,0 +1,48 @@
+{
+  "id": "sakpore-smkn2-pekalongan",
+  "short_name": "SAKPORE",
+  "name": "SAKPORE — SMK Negeri 2 Pekalongan",
+  "description": "Platform belanja & Teaching Factory resmi Business Center / Swalayan SMK Negeri 2 Pekalongan.",
+  "icons": [
+    {
+      "src": "/pwa-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/pwa-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "type": "image/png",
+      "sizes": "180x180"
+    },
+    {
+      "src": "/favicon.png",
+      "type": "image/png",
+      "sizes": "64x64"
+    }
+  ],
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "background_color": "#ffffff",
+  "theme_color": "#014530",
+  "display": "standalone",
+  "orientation": "portrait-primary"
+}

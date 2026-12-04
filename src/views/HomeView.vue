@@ -1,0 +1,325 @@
+<script setup>
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Flame,
+  ShieldCheck,
+  QrCode,
+  Banknote,
+  Store,
+  MapPin,
+  Phone,
+  MessageCircle,
+  Sparkles,
+} from 'lucide-vue-next'
+import { CATEGORIES, HERO_BANNERS } from '@/data/catalog'
+import { useCatalogStore } from '@/stores/catalog'
+import ProductCard from '@/components/ProductCard.vue'
+import FlashSaleTimer from '@/components/FlashSaleTimer.vue'
+
+const catalogStore = useCatalogStore()
+const currentSlide = ref(0)
+let slideTimer = null
+
+function nextSlide() {
+  currentSlide.value = (currentSlide.value + 1) % HERO_BANNERS.length
+}
+
+function prevSlide() {
+  currentSlide.value = (currentSlide.value - 1 + HERO_BANNERS.length) % HERO_BANNERS.length
+}
+
+onMounted(() => {
+  slideTimer = setInterval(nextSlide, 6000)
+})
+
+onUnmounted(() => {
+  if (slideTimer) clearInterval(slideTimer)
+})
+
+const flashSaleProducts = computed(() => catalogStore.products.filter((p) => p.isFlashSale).slice(0, 4))
+const featuredProducts = computed(() => catalogStore.products.filter((p) => p.isFeatured).slice(0, 4))
+const mitraProducts = computed(() => catalogStore.products.filter((p) => p.isMitra).slice(0, 4))
+const mainStoreProducts = computed(() => catalogStore.products.filter((p) => !p.isMitra).slice(0, 4))
+
+const adminWaUrl = computed(
+  () =>
+    `https://wa.me/${catalogStore.settings.waAdmin}?text=${encodeURIComponent(
+      'Halo Admin Business Center SAKPORE SMKN 2 Pekalongan, saya ingin bertanya tentang produk.'
+    )}`
+)
+</script>
+
+<template>
+  <div class="space-y-12">
+    <!-- Hero Carousel -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+      <div class="relative rounded-3xl overflow-hidden shadow-xl border border-slate-200/70">
+        <div
+          v-for="(banner, index) in HERO_BANNERS"
+          v-show="currentSlide === index"
+          :key="banner.id"
+          class="relative px-6 py-10 sm:px-12 sm:py-16 text-white transition-all"
+          :class="
+            banner.accent === 'red'
+              ? 'bg-gradient-to-br from-[#b91520] via-[#E51F2C] to-[#014530]'
+              : 'bg-gradient-to-br from-[#012e20] via-[#014530] to-[#0a684a]'
+          "
+        >
+          <!-- Subtle decorative pattern -->
+          <div class="absolute right-6 top-6 opacity-10 pointer-events-none hidden md:block">
+            <img src="/logo-sakpore.png" alt="" class="w-56 h-56 rounded-full object-contain" />
+          </div>
+
+          <div class="relative z-10 max-w-2xl space-y-4">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[11px] font-extrabold tracking-wider uppercase">
+              <Sparkles class="w-3.5 h-3.5 text-amber-300" />
+              {{ banner.badge }}
+            </span>
+            <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
+              {{ banner.title }}
+            </h1>
+            <p class="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
+              {{ banner.subtitle }}
+            </p>
+            <div class="pt-2 flex flex-wrap items-center gap-3">
+              <RouterLink
+                :to="banner.ctaTo"
+                class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-sm font-extrabold shadow-lg transition-transform active:scale-95"
+              >
+                {{ banner.ctaLabel }}
+                <ArrowRight class="w-4 h-4" />
+              </RouterLink>
+              <RouterLink
+                to="/lacak"
+                class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-bold transition-colors"
+              >
+                Lacak Pesanan
+              </RouterLink>
+            </div>
+          </div>
+        </div>
+
+        <!-- Carousel Controls -->
+        <button
+          type="button"
+          @click="prevSlide"
+          class="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer"
+          aria-label="Slide sebelumnya"
+        >
+          <ChevronLeft class="w-5 h-5" />
+        </button>
+        <button
+          type="button"
+          @click="nextSlide"
+          class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer"
+          aria-label="Slide berikutnya"
+        >
+          <ChevronRight class="w-5 h-5" />
+        </button>
+
+        <!-- Dots -->
+        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2">
+          <button
+            v-for="(banner, idx) in HERO_BANNERS"
+            :key="banner.id"
+            type="button"
+            @click="currentSlide = idx"
+            class="h-2 rounded-full transition-all cursor-pointer"
+            :class="currentSlide === idx ? 'w-7 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'"
+            :aria-label="`Pilih slide ${idx + 1}`"
+          />
+        </div>
+      </div>
+
+      <!-- Quick Category Strip -->
+      <div class="mt-6 flex items-center gap-2.5 overflow-x-auto pb-2">
+        <RouterLink
+          v-for="cat in CATEGORIES"
+          :key="cat.id"
+          :to="cat.id === 'all' ? '/katalog' : `/katalog?category=${cat.id}`"
+          class="shrink-0 px-4 py-2 rounded-full border border-slate-200 bg-white hover:border-[#014530] hover:bg-emerald-50/70 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#014530] transition-colors"
+        >
+          {{ cat.name }}
+        </RouterLink>
+        <RouterLink
+          to="/katalog?flash_sale=true"
+          class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-rose-200 bg-rose-50 hover:bg-[#E51F2C] text-[#E51F2C] hover:text-white text-xs sm:text-sm font-extrabold transition-colors"
+        >
+          <Flame class="w-3.5 h-3.5" />
+          Flash Sale
+        </RouterLink>
+        <RouterLink
+          to="/katalog?tab=mitra"
+          class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-[#014530] text-[#014530] hover:text-white text-xs sm:text-sm font-extrabold transition-colors"
+        >
+          <Store class="w-3.5 h-3.5" />
+          Karya Siswa &amp; Mitra
+        </RouterLink>
+      </div>
+    </section>
+
+    <!-- Flash Sale Section -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6">
+      <div class="rounded-3xl bg-white border border-rose-200/80 p-5 sm:p-7 shadow-sm space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-3">
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="p-2 rounded-xl bg-[#E51F2C] text-white">
+                <Flame class="w-5 h-5 fill-white" />
+              </span>
+              Flash Sale Sakpore
+            </h2>
+            <FlashSaleTimer />
+          </div>
+          <RouterLink
+            to="/katalog?flash_sale=true"
+            class="inline-flex items-center gap-1 text-sm font-bold text-[#E51F2C] hover:underline"
+          >
+            Lihat Semua Promo
+            <ArrowRight class="w-4 h-4" />
+          </RouterLink>
+        </div>
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <ProductCard v-for="p in flashSaleProducts" :key="p.id" :product="p" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Products -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+      <div class="flex items-end justify-between gap-3">
+        <div>
+          <span class="text-xs font-extrabold uppercase tracking-wider text-[#E51F2C]">Pilihan Khusus</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Produk Unggulan Hari Ini</h2>
+        </div>
+        <RouterLink
+          to="/katalog"
+          class="inline-flex items-center gap-1 text-sm font-bold text-[#014530] hover:underline"
+        >
+          Lihat Katalog
+          <ArrowRight class="w-4 h-4" />
+        </RouterLink>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <ProductCard v-for="p in featuredProducts" :key="p.id" :product="p" />
+      </div>
+    </section>
+
+    <!-- Main Store vs Mitra Showcase -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
+      <!-- Swalayan Utama -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#014530]">Swalayan Sakpore</span>
+            <h2 class="text-xl font-extrabold text-slate-900">Produk Utama Toko</h2>
+          </div>
+          <RouterLink
+            to="/katalog?tab=utama"
+            class="text-xs font-bold text-[#014530] hover:underline inline-flex items-center gap-1"
+          >
+            Selengkapnya <ArrowRight class="w-3.5 h-3.5" />
+          </RouterLink>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <ProductCard v-for="p in mainStoreProducts" :key="p.id" :product="p" />
+        </div>
+      </div>
+
+      <!-- Mitra & Karya Siswa -->
+      <div class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-[#E51F2C]">Teaching Factory &amp; UMKM</span>
+            <h2 class="text-xl font-extrabold text-slate-900">Karya Siswa &amp; Mitra Lokal</h2>
+          </div>
+          <RouterLink
+            to="/katalog?tab=mitra"
+            class="text-xs font-bold text-[#E51F2C] hover:underline inline-flex items-center gap-1"
+          >
+            Selengkapnya <ArrowRight class="w-3.5 h-3.5" />
+          </RouterLink>
+        </div>
+        <div class="grid grid-cols-2 gap-4">
+          <ProductCard v-for="p in mitraProducts" :key="p.id" :product="p" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Trust Pillars & Service Center -->
+    <section class="max-w-7xl mx-auto px-4 sm:px-6 space-y-6">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 flex items-start gap-3.5">
+          <div class="p-3 rounded-xl bg-emerald-50 text-[#014530]">
+            <QrCode class="w-6 h-6" />
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">QRIS Dinamis Instan</h3>
+            <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+              QRIS langsung menyesuaikan total nominal belanja Anda sehingga bebas salah ketik jumlah transfer.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 flex items-start gap-3.5">
+          <div class="p-3 rounded-xl bg-rose-50 text-[#E51F2C]">
+            <Banknote class="w-6 h-6" />
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">COD &amp; Kalkulator Kembalian</h3>
+            <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+              Bayar tunai saat diantar ke ruang kelas atau diambil di Swalayan Sakpore lengkap dengan estimasi kembalian.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-5 rounded-2xl bg-white border border-slate-200 flex items-start gap-3.5">
+          <div class="p-3 rounded-xl bg-emerald-50 text-[#014530]">
+            <ShieldCheck class="w-6 h-6" />
+          </div>
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Kualitas Terverifikasi</h3>
+            <p class="mt-1 text-xs text-slate-600 leading-relaxed">
+              Dikelola unit Business Center Pemasaran SMKN 2 Pekalongan dengan standar pelayanan prima dan harga terjangkau.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact Card -->
+      <div class="rounded-3xl bg-gradient-to-r from-[#014530] to-[#012e20] text-white p-6 sm:p-8 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-2 max-w-2xl">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-200">
+            Pusat Layanan Business Center
+          </span>
+          <h2 class="text-xl sm:text-2xl font-extrabold">Ada Pertanyaan atau Pesanan Partai Besar?</h2>
+          <div class="flex flex-wrap gap-x-6 gap-y-2 text-xs sm:text-sm text-emerald-100 pt-1">
+            <span class="inline-flex items-center gap-1.5">
+              <MapPin class="w-4 h-4 text-[#E51F2C]" />
+              {{ catalogStore.settings.address }}
+            </span>
+            <span class="inline-flex items-center gap-1.5">
+              <Phone class="w-4 h-4 text-[#E51F2C]" />
+              {{ catalogStore.settings.phone }}
+            </span>
+          </div>
+        </div>
+
+        <a
+          :href="adminWaUrl"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="shrink-0 inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#E51F2C] hover:bg-[#c51722] text-white text-sm font-extrabold shadow-lg transition-colors"
+        >
+          <MessageCircle class="w-4 h-4" />
+          Chat WhatsApp Admin Sakpore
+        </a>
+      </div>
+    </section>
+  </div>
+</template>
