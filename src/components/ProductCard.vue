@@ -52,7 +52,7 @@ function handleToggleWishlist(e) {
 <template>
   <RouterLink
     :to="`/produk/${product.slug}`"
-    class="group flex flex-col rounded-2xl bg-white border border-slate-200/90 hover:border-[#014530]/40 hover:shadow-lg transition-all overflow-hidden relative"
+    class="group min-w-0 flex flex-col rounded-2xl bg-white border border-slate-200/90 hover:border-[#014530]/40 hover:shadow-lg transition-all overflow-hidden relative"
   >
     <!-- Visual Preview Header -->
     <div
@@ -144,12 +144,12 @@ function handleToggleWishlist(e) {
         </p>
       </div>
 
-      <div class="pt-2 border-t border-slate-100 flex items-end justify-between gap-2">
-        <div>
-          <div v-if="discountPercent > 0" class="text-[11px] text-slate-400 line-through">
+      <div class="pt-2.5 border-t border-slate-100 flex flex-col xl:flex-row xl:items-end justify-between gap-2.5">
+        <div class="min-w-0">
+          <div v-if="discountPercent > 0" class="text-[11px] text-slate-400 line-through truncate">
             {{ formatRupiah(product.price) }}
           </div>
-          <div class="text-base font-extrabold text-[#014530]">
+          <div class="text-sm sm:text-base font-extrabold text-[#014530] truncate">
             {{ formatRupiah(effectivePrice) }}
           </div>
           <div class="text-[10px] text-slate-500">
@@ -161,15 +161,15 @@ function handleToggleWishlist(e) {
           type="button"
           :disabled="isOutOfStock"
           @click="handleQuickAdd"
-          class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          class="w-full xl:w-auto shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           :class="
             isOutOfStock
               ? 'bg-slate-200 text-slate-500'
               : 'bg-[#014530] hover:bg-[#E51F2C] text-white shadow-sm'
           "
         >
-          <ShoppingCart class="w-3.5 h-3.5" />
-          <span>{{ product.variants?.length ? 'Pilih' : '+ Keranjang' }}</span>
+          <ShoppingCart class="w-3.5 h-3.5 shrink-0" />
+          <span>{{ product.variants?.length ? 'Pilih Varian' : '+ Keranjang' }}</span>
         </button>
       </div>
     </div>
