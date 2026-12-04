@@ -30,6 +30,58 @@
   }
 }
 
+/* ==================================================
+   THEME 2: shadcn-vue (New York / Zinc Minimalist)
+   Active on Port 8082 or ?ui=shadcn
+   ================================================== */
+html[data-ui-theme="shadcn"] body {
+  background-color: #ffffff;
+  color: #09090b;
+}
+
+html[data-ui-theme="shadcn"] h1,
+html[data-ui-theme="shadcn"] h2,
+html[data-ui-theme="shadcn"] h3 {
+  font-family: var(--font-sans);
+  letter-spacing: -0.025em;
+}
+
+html[data-ui-theme="shadcn"] .rounded-3xl {
+  border-radius: 0.75rem;
+}
+
+html[data-ui-theme="shadcn"] .rounded-2xl {
+  border-radius: 0.5rem;
+}
+
+html[data-ui-theme="shadcn"] .shadow-xl,
+html[data-ui-theme="shadcn"] .shadow-lg,
+html[data-ui-theme="shadcn"] .shadow-md {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* ==================================================
+   THEME 3: Base UI (Editorial Tactile / Swiss)
+   Active on Port 8083 or ?ui=baseui
+   ================================================== */
+html[data-ui-theme="baseui"] body {
+  background-color: #fafaf9;
+  color: #1c1917;
+}
+
+html[data-ui-theme="baseui"] .shadow-xl,
+html[data-ui-theme="baseui"] .shadow-lg,
+html[data-ui-theme="baseui"] .shadow-md,
+html[data-ui-theme="baseui"] .shadow-sm {
+  box-shadow: none;
+}
+
+html[data-ui-theme="baseui"] .border-slate-200,
+html[data-ui-theme="baseui"] .border-slate-200\/80,
+html[data-ui-theme="baseui"] .border-slate-200\/90 {
+  border-color: #e7e5e4;
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 7px;

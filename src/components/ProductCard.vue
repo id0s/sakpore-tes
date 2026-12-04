@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { Heart, ShoppingCart, Store, Clock, Zap } from 'lucide-vue-next'
 import { useCartStore } from '@/stores/cart'
 import { useToastStore } from '@/stores/toast'
+import { useUiThemeStore } from '@/stores/uiTheme'
 import { formatRupiah, getDiscountPercent, getEffectivePrice } from '@/utils/formatters'
 
 const props = defineProps({
@@ -16,6 +17,7 @@ const props = defineProps({
 const router = useRouter()
 const cart = useCartStore()
 const toast = useToastStore()
+const uiTheme = useUiThemeStore()
 
 const effectivePrice = computed(() => getEffectivePrice(props.product))
 const discountPercent = computed(() => getDiscountPercent(props.product))
@@ -52,15 +54,26 @@ function handleToggleWishlist(e) {
 <template>
   <RouterLink
     :to="`/produk/${product.slug}`"
-    class="group min-w-0 flex flex-col rounded-2xl bg-white border border-slate-200/90 hover:border-[#014530]/40 hover:shadow-lg transition-all overflow-hidden relative"
+    class="group min-w-0 flex flex-col bg-white border transition-all overflow-hidden relative"
+    :class="
+      uiTheme.isShadcn
+        ? 'rounded-lg border-zinc-200 hover:border-zinc-400'
+        : uiTheme.isBaseUi
+          ? 'rounded-2xl border-stone-200 hover:border-stone-400'
+          : 'rounded-2xl border-slate-200/90 hover:border-[#014530]/40 hover:shadow-lg'
+    "
   >
     <!-- Visual Preview Header -->
     <div
       class="relative h-32 sm:h-40 flex items-center justify-center overflow-hidden"
       :class="
-        product.badgeColor === '#E51F2C'
-          ? 'bg-gradient-to-br from-rose-50 via-white to-amber-50'
-          : 'bg-gradient-to-br from-emerald-50 via-white to-teal-50'
+        uiTheme.isShadcn
+          ? 'bg-zinc-50 border-b border-zinc-100'
+          : uiTheme.isBaseUi
+            ? 'bg-stone-100/70'
+            : product.badgeColor === '#E51F2C'
+              ? 'bg-gradient-to-br from-rose-50 via-white to-amber-50'
+              : 'bg-gradient-to-br from-emerald-50 via-white to-teal-50'
       "
     >
       <img
@@ -161,11 +174,15 @@ function handleToggleWishlist(e) {
           type="button"
           :disabled="isOutOfStock"
           @click="handleQuickAdd"
-          class="w-full xl:w-auto shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
+          class="w-full xl:w-auto shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-bold transition-all cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
           :class="
             isOutOfStock
-              ? 'bg-slate-200 text-slate-500'
-              : 'bg-[#014530] hover:bg-[#E51F2C] text-white shadow-sm'
+              ? 'rounded-lg bg-slate-200 text-slate-500'
+              : uiTheme.isShadcn
+                ? 'rounded-md bg-zinc-950 hover:bg-zinc-800 text-white'
+                : uiTheme.isBaseUi
+                  ? 'rounded-full bg-stone-900 hover:bg-[#014530] text-white px-4'
+                  : 'rounded-xl bg-[#014530] hover:bg-[#E51F2C] text-white shadow-sm'
           "
         >
           <ShoppingCart class="w-3.5 h-3.5 shrink-0" />

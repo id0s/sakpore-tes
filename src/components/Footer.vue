@@ -1,13 +1,24 @@
 <script setup>
 import { MapPin, Phone, Mail, Clock, ExternalLink, QrCode, Banknote } from 'lucide-vue-next'
 import { useCatalogStore } from '@/stores/catalog'
+import { useUiThemeStore } from '@/stores/uiTheme'
 
 const catalogStore = useCatalogStore()
+const uiTheme = useUiThemeStore()
 const STORE_CONFIG = catalogStore.settings
 </script>
 
 <template>
-  <footer class="no-print bg-[#012e20] text-slate-200 mt-16 border-t-4 border-[#E51F2C]">
+  <footer
+    class="no-print text-slate-200 mt-16 border-t-4"
+    :class="
+      uiTheme.isShadcn
+        ? 'bg-zinc-950 border-zinc-800'
+        : uiTheme.isBaseUi
+          ? 'bg-stone-900 border-stone-800'
+          : 'bg-[#012e20] border-[#E51F2C]'
+    "
+  >
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
       <!-- Brand Summary -->
       <div class="space-y-4">

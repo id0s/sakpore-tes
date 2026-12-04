@@ -1,9 +1,11 @@
 @echo off
-title SAKPORE SMKN 2 Pekalongan - MySQL & Web Server
+title SAKPORE SMKN 2 Pekalongan - MySQL & Multi-UI Ports
 cd /d "%~dp0"
 echo ======================================================
 echo   SAKPORE - SMK Negeri 2 Pekalongan (MySQL + PHP)
-echo   Akses di browser: http://localhost:8080
+echo   - Classic Sakpore : http://localhost:8080
+echo   - shadcn-vue UI   : http://localhost:8082
+echo   - Base UI         : http://localhost:8083
 echo ======================================================
 echo.
 
@@ -19,7 +21,9 @@ if %errorlevel% neq 0 (
 )
 
 if exist "D:\xampp\php\php.exe" (
-  echo [INFO] Menjalankan Web + REST API Server di http://0.0.0.0:8080 ...
+  start "SAKPORE shadcn-vue (8082)" /min cmd /c ""D:\xampp\php\php.exe" -S 0.0.0.0:8082 router.php"
+  start "SAKPORE Base UI (8083)" /min cmd /c ""D:\xampp\php\php.exe" -S 0.0.0.0:8083 router.php"
+  echo [INFO] Menjalankan Port 8080 (Classic), 8082 (shadcn-vue), 8083 (Base UI)...
   "D:\xampp\php\php.exe" -S 0.0.0.0:8080 router.php
 ) else (
   echo [ERROR] D:\xampp\php\php.exe tidak ditemukan.

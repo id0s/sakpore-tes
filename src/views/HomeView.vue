@@ -14,10 +14,12 @@ import {
 } from 'lucide-vue-next'
 import { CATEGORIES, HERO_BANNERS } from '@/data/catalog'
 import { useCatalogStore } from '@/stores/catalog'
+import { useUiThemeStore } from '@/stores/uiTheme'
 import ProductCard from '@/components/ProductCard.vue'
 import FlashSaleTimer from '@/components/FlashSaleTimer.vue'
 
 const catalogStore = useCatalogStore()
+const uiTheme = useUiThemeStore()
 const currentSlide = ref(0)
 const isPaused = ref(false)
 const isDragging = ref(false)
@@ -126,111 +128,219 @@ const adminWaUrl = computed(
             transform: `translateX(calc(-${currentSlide * 100}% + ${dragDeltaX}px))`,
           }"
         >
-          <div
-            v-for="banner in HERO_BANNERS"
-            :key="banner.id"
-            class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[380px] md:px-12 md:py-14 lg:py-16"
-            :class="
-              banner.accent === 'red'
-                ? 'bg-[#8f111a]'
-                : 'bg-[#012e20]'
-            "
-          >
-            <!-- Mobile Top Visual Banner (Clean separation, never clashes behind text) -->
-            <div v-if="banner.image" class="relative h-44 sm:h-52 w-full md:hidden overflow-hidden">
+          <!-- SHADCN-VUE & BASE UI LIGHT BENTO / EDITORIAL SLIDE LAYOUT -->
+          <template v-if="uiTheme.isShadcn || uiTheme.isBaseUi">
+            <div
+              v-for="banner in HERO_BANNERS"
+              :key="banner.id"
+              class="w-full shrink-0 grid grid-cols-1 md:grid-cols-12 items-center gap-5 sm:gap-8 p-5 pb-12 sm:p-10 md:pb-12"
+              :class="
+                uiTheme.isShadcn
+                  ? 'bg-zinc-50 text-zinc-950'
+                  : 'bg-white text-stone-950'
+              "
+            >
+              <div class="md:col-span-7 space-y-3.5 sm:space-y-4 order-2 md:order-1">
+                <span
+                  class="inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold border"
+                  :class="
+                    uiTheme.isShadcn
+                      ? 'rounded-md bg-white border-zinc-200 text-zinc-700'
+                      : 'rounded-full bg-stone-100 border-stone-200 text-stone-700'
+                  "
+                >
+                  <span
+                    class="w-2 h-2 rounded-full"
+                    :class="banner.accent === 'red' ? 'bg-[#E51F2C]' : 'bg-[#014530]'"
+                  ></span>
+                  {{ banner.badge }}
+                </span>
+
+                <h1 class="text-2xl sm:text-4xl lg:text-[42px] font-bold leading-[1.12] tracking-[-0.025em]">
+                  <span>{{ banner.titlePrefix }}</span>
+                  <span :class="banner.accent === 'red' ? 'text-[#E51F2C]' : 'text-[#014530]'">
+                    {{ banner.titleHighlight }}
+                  </span>
+                </h1>
+
+                <p class="text-xs sm:text-[15px] leading-relaxed max-w-lg" :class="uiTheme.isShadcn ? 'text-zinc-500' : 'text-stone-500'">
+                  {{ banner.subtitle }}
+                </p>
+
+                <div v-if="banner.highlights?.length" class="hidden sm:flex flex-wrap gap-2">
+                  <span
+                    v-for="tag in banner.highlights"
+                    :key="tag"
+                    class="px-2.5 py-1 text-[11px] font-semibold border"
+                    :class="
+                      uiTheme.isShadcn
+                        ? 'rounded-md bg-white border-zinc-200 text-zinc-700'
+                        : 'rounded-full bg-stone-50 border-stone-200 text-stone-700'
+                    "
+                  >
+                    ✓ {{ tag }}
+                  </span>
+                </div>
+
+                <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                  <RouterLink
+                    :to="banner.ctaTo"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold text-white transition-colors"
+                    :class="
+                      uiTheme.isShadcn
+                        ? 'rounded-md bg-zinc-950 hover:bg-zinc-800'
+                        : 'rounded-full bg-[#014530] hover:bg-[#012e20] px-6'
+                    "
+                  >
+                    {{ banner.ctaLabel }}
+                    <ArrowRight class="w-4 h-4" />
+                  </RouterLink>
+                  <RouterLink
+                    to="/lacak"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 text-xs sm:text-sm font-semibold border transition-colors"
+                    :class="
+                      uiTheme.isShadcn
+                        ? 'rounded-md bg-white border-zinc-200 hover:bg-zinc-100 text-zinc-900'
+                        : 'rounded-full bg-white border-stone-300 hover:bg-stone-50 text-stone-800 px-6'
+                    "
+                  >
+                    Lacak Pesanan
+                  </RouterLink>
+                </div>
+              </div>
+
+              <div class="md:col-span-5 order-1 md:order-2">
+                <div
+                  class="overflow-hidden border aspect-[16/10]"
+                  :class="uiTheme.isShadcn ? 'rounded-lg border-zinc-200 bg-white' : 'rounded-2xl border-stone-200 bg-stone-100'"
+                >
+                  <img
+                    v-if="banner.image"
+                    :src="banner.image"
+                    :alt="banner.badge"
+                    draggable="false"
+                    class="w-full h-full object-cover object-right pointer-events-none select-none"
+                  />
+                </div>
+              </div>
+            </div>
+          </template>
+
+          <!-- CLASSIC SAKPORE SLIDE LAYOUT -->
+          <template v-else>
+            <div
+              v-for="banner in HERO_BANNERS"
+              :key="banner.id"
+              class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[380px] md:px-12 md:py-14 lg:py-16"
+              :class="
+                banner.accent === 'red'
+                  ? 'bg-[#8f111a]'
+                  : 'bg-[#012e20]'
+              "
+            >
+              <!-- Mobile Top Visual Banner -->
+              <div v-if="banner.image" class="relative h-44 sm:h-52 w-full md:hidden overflow-hidden">
+                <img
+                  :src="banner.image"
+                  :alt="banner.badge"
+                  draggable="false"
+                  class="w-full h-full object-cover object-right pointer-events-none select-none"
+                />
+                <div
+                  class="absolute inset-0 pointer-events-none"
+                  :class="
+                    banner.accent === 'red'
+                      ? 'bg-gradient-to-t from-[#8f111a] via-[#8f111a]/25 to-transparent'
+                      : 'bg-gradient-to-t from-[#012e20] via-[#012e20]/25 to-transparent'
+                  "
+                />
+              </div>
+
+              <!-- Desktop Full-Bleed Background Illustration -->
               <img
+                v-if="banner.image"
                 :src="banner.image"
                 :alt="banner.badge"
                 draggable="false"
-                class="w-full h-full object-cover object-right pointer-events-none select-none"
+                class="hidden md:block absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
               />
+
+              <!-- Desktop Editorial Scrim -->
               <div
-                class="absolute inset-0 pointer-events-none"
+                class="hidden md:block absolute inset-0 pointer-events-none"
                 :class="
                   banner.accent === 'red'
-                    ? 'bg-gradient-to-t from-[#8f111a] via-[#8f111a]/25 to-transparent'
-                    : 'bg-gradient-to-t from-[#012e20] via-[#012e20]/25 to-transparent'
+                    ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
+                    : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
                 "
               />
-            </div>
 
-            <!-- Desktop Full-Bleed Background Illustration -->
-            <img
-              v-if="banner.image"
-              :src="banner.image"
-              :alt="banner.badge"
-              draggable="false"
-              class="hidden md:block absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
-            />
-
-            <!-- Desktop Editorial Scrim -->
-            <div
-              class="hidden md:block absolute inset-0 pointer-events-none"
-              :class="
-                banner.accent === 'red'
-                  ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
-                  : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
-              "
-            />
-
-            <div class="relative z-10 max-w-xl px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
-              <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase shadow-xs">
-                <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
-                {{ banner.badge }}
-              </span>
-
-              <h1 class="font-display text-2xl sm:text-4xl lg:text-[46px] font-bold leading-[1.15] tracking-[-0.02em] text-balance drop-shadow-sm">
-                <span>{{ banner.titlePrefix }}</span>
-                <span
-                  class="text-amber-300 underline decoration-[#E51F2C]/90 decoration-4 underline-offset-4"
-                  v-if="banner.accent === 'green'"
-                >{{ banner.titleHighlight }}</span>
-                <span v-else class="text-amber-200">{{ banner.titleHighlight }}</span>
-              </h1>
-
-              <p class="text-xs sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
-                {{ banner.subtitle }}
-              </p>
-
-              <!-- Micro Highlight Pills (Desktop/Tablet) -->
-              <div v-if="banner.highlights?.length" class="hidden sm:flex flex-wrap gap-2">
-                <span
-                  v-for="tag in banner.highlights"
-                  :key="tag"
-                  class="px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
-                >
-                  ✓ {{ tag }}
+              <div class="relative z-10 max-w-xl px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
+                <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase shadow-xs">
+                  <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
+                  {{ banner.badge }}
                 </span>
-              </div>
 
-              <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
-                <RouterLink
-                  :to="banner.ctaTo"
-                  class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-xs sm:text-sm font-extrabold shadow-lg transition-transform active:scale-95"
-                >
-                  {{ banner.ctaLabel }}
-                  <ArrowRight class="w-4 h-4" />
-                </RouterLink>
-                <RouterLink
-                  to="/lacak"
-                  class="inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-xs sm:text-sm font-bold transition-colors"
-                >
-                  Lacak Pesanan
-                </RouterLink>
+                <h1 class="font-display text-2xl sm:text-4xl lg:text-[46px] font-bold leading-[1.15] tracking-[-0.02em] text-balance drop-shadow-sm">
+                  <span>{{ banner.titlePrefix }}</span>
+                  <span
+                    class="text-amber-300 underline decoration-[#E51F2C]/90 decoration-4 underline-offset-4"
+                    v-if="banner.accent === 'green'"
+                  >{{ banner.titleHighlight }}</span>
+                  <span v-else class="text-amber-200">{{ banner.titleHighlight }}</span>
+                </h1>
+
+                <p class="text-xs sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
+                  {{ banner.subtitle }}
+                </p>
+
+                <!-- Micro Highlight Pills (Desktop/Tablet) -->
+                <div v-if="banner.highlights?.length" class="hidden sm:flex flex-wrap gap-2">
+                  <span
+                    v-for="tag in banner.highlights"
+                    :key="tag"
+                    class="px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
+                  >
+                    ✓ {{ tag }}
+                  </span>
+                </div>
+
+                <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
+                  <RouterLink
+                    :to="banner.ctaTo"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-xs sm:text-sm font-extrabold shadow-lg transition-transform active:scale-95"
+                  >
+                    {{ banner.ctaLabel }}
+                    <ArrowRight class="w-4 h-4" />
+                  </RouterLink>
+                  <RouterLink
+                    to="/lacak"
+                    class="inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-xs sm:text-sm font-bold transition-colors"
+                  >
+                    Lacak Pesanan
+                  </RouterLink>
+                </div>
               </div>
             </div>
-          </div>
+          </template>
         </div>
 
         <!-- Dots + Slide Indicator -->
-        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-xs">
+        <div
+          class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 px-3 py-1.5 rounded-full backdrop-blur-xs"
+          :class="uiTheme.isClassic ? 'bg-black/25' : 'bg-zinc-900/10 border border-zinc-200/80'"
+        >
           <button
             v-for="(banner, idx) in HERO_BANNERS"
             :key="banner.id"
             type="button"
             @click.stop="goToSlide(idx)"
             class="h-2 rounded-full transition-all cursor-pointer"
-            :class="currentSlide === idx ? 'w-7 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'"
+            :class="
+              currentSlide === idx
+                ? (uiTheme.isClassic ? 'w-7 bg-white' : 'w-7 bg-zinc-900')
+                : (uiTheme.isClassic ? 'w-2 bg-white/45 hover:bg-white/75' : 'w-2 bg-zinc-400/60 hover:bg-zinc-600')
+            "
             :aria-label="`Pilih slide ${idx + 1}`"
           />
         </div>

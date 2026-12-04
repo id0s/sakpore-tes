@@ -13,12 +13,14 @@ import {
 import { useCartStore } from '@/stores/cart'
 import { useOrdersStore } from '@/stores/orders'
 import { useAuthStore } from '@/stores/auth'
+import { useUiThemeStore } from '@/stores/uiTheme'
 
 const router = useRouter()
 const route = useRoute()
 const cart = useCartStore()
 const orders = useOrdersStore()
 const auth = useAuthStore()
+const uiTheme = useUiThemeStore()
 
 const searchQuery = ref('')
 const mobileMenuOpen = ref(false)
@@ -38,18 +40,42 @@ const navLinks = [
 </script>
 
 <template>
-  <header class="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
+  <header
+    class="no-print sticky top-0 z-40 border-b backdrop-blur-md"
+    :class="
+      uiTheme.isShadcn
+        ? 'border-zinc-200 bg-white/95'
+        : uiTheme.isBaseUi
+          ? 'border-stone-200 bg-white/85'
+          : 'border-slate-200/80 bg-white/95'
+    "
+  >
     <!-- Top Info Strip -->
-    <div class="bg-[#014530] text-white text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-4">
+    <div
+      class="text-white text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-4"
+      :class="
+        uiTheme.isShadcn
+          ? 'bg-zinc-950'
+          : uiTheme.isBaseUi
+            ? 'bg-stone-900'
+            : 'bg-[#014530]'
+      "
+    >
       <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <span class="inline-block w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#E51F2C] animate-pulse shrink-0"></span>
           <span class="truncate">Business Center Resmi <strong>SMK Negeri 2 Pekalongan</strong></span>
         </div>
-        <div class="hidden sm:flex items-center gap-4 text-emerald-100 shrink-0">
-          <span>Pembayaran: <strong class="text-white">QRIS &amp; COD</strong></span>
-          <span>•</span>
-          <span>Jl. Perintis Kemerdekaan No. 29, Pekalongan</span>
+        <div class="flex items-center gap-3 shrink-0">
+          <span
+            v-if="!uiTheme.isClassic"
+            class="px-2 py-0.5 rounded bg-white/15 text-[10px] font-bold tracking-wide"
+          >
+            {{ uiTheme.meta.label }}
+          </span>
+          <span class="hidden sm:inline text-emerald-100">
+            Pembayaran: <strong class="text-white">QRIS &amp; COD</strong>
+          </span>
         </div>
       </div>
     </div>
@@ -149,7 +175,14 @@ const navLinks = [
 
         <RouterLink
           to="/keranjang"
-          class="relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-[#014530] hover:bg-[#012e20] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+          class="relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5 text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
+          :class="
+            uiTheme.isShadcn
+              ? 'rounded-md bg-zinc-950 hover:bg-zinc-800'
+              : uiTheme.isBaseUi
+                ? 'rounded-full bg-[#014530] hover:bg-[#012e20] px-4'
+                : 'rounded-xl bg-[#014530] hover:bg-[#012e20]'
+          "
           aria-label="Keranjang Belanja"
         >
           <ShoppingCart class="w-4 h-4" />
