@@ -57,10 +57,13 @@ function ensureSchemaAndSeed(PDO $pdo): void
         }
     }
 
+    $isFreshInstall = ((int) $pdo->query('SELECT COUNT(*) FROM store_settings')->fetchColumn()) === 0;
     seedAdminsIfEmpty($pdo);
     seedSettingsIfEmpty($pdo);
     seedCouponsIfEmpty($pdo);
-    seedProductsIfEmpty($pdo);
+    if ($isFreshInstall) {
+        seedProductsIfEmpty($pdo);
+    }
 }
 
 function seedAdminsIfEmpty(PDO $pdo): void

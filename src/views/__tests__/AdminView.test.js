@@ -199,6 +199,16 @@ describe('Admin Authentication, Guard & Management', () => {
     expect(wrapper.text()).toContain('Panel Admin SAKPORE')
     expect(wrapper.text()).toContain('Admin Business Center')
 
+    // Verify product card view and delete confirmation modal
+    const delBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Hapus')
+    expect(delBtn).toBeTruthy()
+    await delBtn.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Hapus Produk Ini?')
+    const cancelBtn = wrapper.findAll('button').find((b) => b.text().trim() === 'Batal')
+    await cancelBtn.trigger('click')
+    await flushPromises()
+
     const payTab = wrapper.findAll('button').find((b) => b.text().includes('QRIS & Pembayaran'))
     await payTab.trigger('click')
     await flushPromises()

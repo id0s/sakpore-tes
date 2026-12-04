@@ -26,6 +26,7 @@ import {
 } from 'lucide-vue-next'
 import { CATEGORIES } from '@/data/catalog'
 import { useAuthStore } from '@/stores/auth'
+import { useCartStore } from '@/stores/cart'
 import { useCatalogStore } from '@/stores/catalog'
 import { ORDER_STATUS_META, useOrdersStore } from '@/stores/orders'
 import { useToastStore } from '@/stores/toast'
@@ -35,6 +36,7 @@ import { parseRupiahInput, validateProofImageFile } from '@/utils/validation'
 
 const router = useRouter()
 const authStore = useAuthStore()
+const cartStore = useCartStore()
 const catalogStore = useCatalogStore()
 const ordersStore = useOrdersStore()
 const toast = useToastStore()
@@ -122,9 +124,13 @@ async function advanceStatus(orderCode, nextStatus) {
 // ==========================================
 const productSearch = ref('')
 const productCatFilter = ref('all')
+const productQuickFilter = ref('all') // 'all' | 'flash' | 'low_stock' | 'mitra'
+const productViewMode = ref('cards') // 'cards' | 'table'
 const showProductModal = ref(false)
 const editingProductId = ref(null)
 const productFormErrors = ref({})
+const deleteTarget = ref(null)
+const isDeletingProduct = ref(false)
 
 const EMOJI_PRESETS = ['🧋', '🍱', '👜', '🥛', '🍜', '💧', '✏️', '🍘', '🍯', '📓', '🧀', '🛍️', '🔑', '🧁', '☕', '🥐']
 
@@ -146,10 +152,23 @@ const productForm = reactive({
   variants: [],
 })
 
+const productStats = computed(() => {
+  const all = catalogStore.products
+  return {
+    total: all.length,
+    flash: all.filter((p) => p.isFlashSale).length,
+    lowStock: all.filter((p) => p.stock <= 5).length,
+    mitra: all.filter((p) => p.isMitra).length,
+  }
+})
+
 const filteredProducts = computed(() => {
   const q = productSearch.value.trim().toLowerCase()
   return catalogStore.products.filter((p) => {
     if (productCatFilter.value !== 'all' && p.category !== productCatFilter.value) return false
+    if (productQuickFilter.value === 'flash' && !p.isFlashSale) return false
+    if (productQuickFilter.value === 'low_stock' && p.stock > 5) return false
+    if (productQuickFilter.value === 'mitra' && !p.isMitra) return false
     if (!q) return true
     return `${p.name} ${p.sku} ${p.partnerName || ''}`.toLowerCase().includes(q)
   })
@@ -268,12 +287,41 @@ async function submitProductForm() {
 
 async function handleQuickStockDelta(product, delta) {
   const next = Math.max(0, Number(product.stock || 0) + delta)
-  await catalogStore.quickUpdateProduct(product.id, { stock: next })
+  const res = await catalogStore.quickUpdateProduct(product.id, { stock: next })
+  if (!res.ok && res.message) {
+    toast.error(res.message)
+  }
 }
 
-async function handleDeleteProduct(product) {
-  const res = await catalogStore.deleteProduct(product.id)
-  if (res.ok) toast.info(res.message)
+async function handleToggleFlag(product, patch) {
+  const res = await catalogStore.quickUpdateProduct(product.id, patch)
+  if (!res.ok && res.message) {
+    toast.error(res.message)
+  }
+}
+
+function requestDeleteProduct(product) {
+  deleteTarget.value = product
+}
+
+async function confirmDeleteProduct() {
+  if (!deleteTarget.value || isDeletingProduct.value) return
+  isDeletingProduct.value = true
+  const target = deleteTarget.value
+  try {
+    const res = await catalogStore.deleteProduct(target.id)
+    if (res.ok) {
+      // Remove orphaned cart/wishlist items if any
+      cartStore.items = cartStore.items.filter((i) => i.productId !== target.id)
+      cartStore.wishlistIds = cartStore.wishlistIds.filter((id) => id !== target.id)
+      toast.success(res.message)
+      deleteTarget.value = null
+    } else {
+      toast.error(res.message || 'Gagal menghapus produk.')
+    }
+  } finally {
+    isDeletingProduct.value = false
+  }
 }
 
 async function handleResetCatalog() {
@@ -571,15 +619,80 @@ async function submitCouponForm() {
     <!-- ===================================== -->
     <!-- TAB 1: PRODUCTS & PRICING             -->
     <!-- ===================================== -->
-    <section v-if="activeTab === 'products'" class="space-y-4">
-      <div class="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+    <section v-if="activeTab === 'products'" class="space-y-5">
+      <!-- Summary KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <button
+          type="button"
+          @click="productQuickFilter = 'all'"
+          class="p-4 rounded-2xl border text-left transition-all cursor-pointer"
+          :class="
+            productQuickFilter === 'all'
+              ? 'bg-[#014530] text-white border-[#014530] shadow-sm'
+              : 'bg-white border-slate-200 hover:border-slate-300'
+          "
+        >
+          <div class="text-[11px] font-bold uppercase tracking-wider opacity-75">Total Barang</div>
+          <div class="text-2xl font-extrabold mt-1">{{ productStats.total }}</div>
+        </button>
+
+        <button
+          type="button"
+          @click="productQuickFilter = productQuickFilter === 'flash' ? 'all' : 'flash'"
+          class="p-4 rounded-2xl border text-left transition-all cursor-pointer"
+          :class="
+            productQuickFilter === 'flash'
+              ? 'bg-[#E51F2C] text-white border-[#E51F2C] shadow-sm'
+              : 'bg-white border-slate-200 hover:border-rose-200'
+          "
+        >
+          <div class="text-[11px] font-bold uppercase tracking-wider opacity-75">Sedang Flash Sale</div>
+          <div class="text-2xl font-extrabold mt-1">{{ productStats.flash }}</div>
+        </button>
+
+        <button
+          type="button"
+          @click="productQuickFilter = productQuickFilter === 'low_stock' ? 'all' : 'low_stock'"
+          class="p-4 rounded-2xl border text-left transition-all cursor-pointer"
+          :class="
+            productQuickFilter === 'low_stock'
+              ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+              : 'bg-white border-slate-200 hover:border-amber-300'
+          "
+        >
+          <div class="text-[11px] font-bold uppercase tracking-wider opacity-75">Stok Menipis / Habis</div>
+          <div
+            class="text-2xl font-extrabold mt-1"
+            :class="productQuickFilter !== 'low_stock' && productStats.lowStock > 0 ? 'text-[#E51F2C]' : ''"
+          >
+            {{ productStats.lowStock }}
+          </div>
+        </button>
+
+        <button
+          type="button"
+          @click="productQuickFilter = productQuickFilter === 'mitra' ? 'all' : 'mitra'"
+          class="p-4 rounded-2xl border text-left transition-all cursor-pointer"
+          :class="
+            productQuickFilter === 'mitra'
+              ? 'bg-slate-900 text-white border-slate-900 shadow-sm'
+              : 'bg-white border-slate-200 hover:border-slate-300'
+          "
+        >
+          <div class="text-[11px] font-bold uppercase tracking-wider opacity-75">Karya Siswa &amp; Mitra</div>
+          <div class="text-2xl font-extrabold mt-1">{{ productStats.mitra }}</div>
+        </button>
+      </div>
+
+      <!-- Toolbar: Search, Category, View Toggle & Add Button -->
+      <div class="rounded-2xl bg-white border border-slate-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 shadow-sm">
         <div class="flex flex-1 flex-wrap items-center gap-2.5">
           <div class="relative flex-1 min-w-[200px]">
             <Search class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               v-model="productSearch"
               type="search"
-              placeholder="Cari nama barang atau SKU..."
+              placeholder="Cari nama barang, SKU, atau nama mitra..."
               class="w-full pl-10 pr-4 py-2 text-xs sm:text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#014530]"
             />
           </div>
@@ -589,20 +702,192 @@ async function submitCouponForm() {
           >
             <option v-for="c in CATEGORIES" :key="c.id" :value="c.id">{{ c.name }}</option>
           </select>
+
+          <!-- View Switcher (Desktop) -->
+          <div class="hidden md:inline-flex p-1 rounded-xl bg-slate-100 border border-slate-200 text-xs font-bold">
+            <button
+              type="button"
+              @click="productViewMode = 'cards'"
+              class="px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              :class="productViewMode === 'cards' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'"
+            >
+              Grid Kartu
+            </button>
+            <button
+              type="button"
+              @click="productViewMode = 'table'"
+              class="px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
+              :class="productViewMode === 'table' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'"
+            >
+              Tabel
+            </button>
+          </div>
         </div>
 
         <button
           type="button"
           @click="openAddProductModal"
-          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#E51F2C] hover:bg-[#c51722] text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer"
+          class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#E51F2C] hover:bg-[#c51722] text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer shrink-0"
         >
           <Plus class="w-4 h-4" />
           Tambah Barang Baru
         </button>
       </div>
 
-      <!-- Product Table -->
-      <div class="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
+      <!-- Empty Filtered State -->
+      <div
+        v-if="filteredProducts.length === 0"
+        class="rounded-3xl bg-white border border-slate-200 p-10 text-center space-y-3"
+      >
+        <div class="text-4xl">📦</div>
+        <div class="text-base font-extrabold text-slate-900">Tidak Ada Barang yang Cocok</div>
+        <p class="text-xs text-slate-500">Ubah kata kunci pencarian atau reset filter kategori di atas.</p>
+        <button
+          type="button"
+          @click="
+            productSearch = '';
+            productCatFilter = 'all';
+            productQuickFilter = 'all';
+          "
+          class="px-4 py-2 rounded-xl bg-[#014530] text-white text-xs font-bold cursor-pointer"
+        >
+          Tampilkan Semua Barang
+        </button>
+      </div>
+
+      <!-- CARD GRID VIEW (Always on Mobile, or when Grid Kartu selected on Desktop) -->
+      <div
+        v-else-if="productViewMode === 'cards'"
+        class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"
+      >
+        <div
+          v-for="p in filteredProducts"
+          :key="p.id"
+          class="rounded-2xl bg-white border border-slate-200 hover:border-[#014530]/40 p-4 flex flex-col justify-between gap-4 shadow-xs transition-all"
+        >
+          <!-- Top: Thumb + Identity + Price -->
+          <div class="flex items-start gap-3.5">
+            <div
+              class="w-16 h-16 rounded-2xl border border-slate-200 flex items-center justify-center overflow-hidden shrink-0"
+              :class="p.badgeColor === '#E51F2C' ? 'bg-rose-50' : 'bg-emerald-50'"
+            >
+              <img v-if="p.imageUrl" :src="p.imageUrl" :alt="p.name" class="w-full h-full object-cover" />
+              <span v-else class="text-3xl">{{ p.emoji }}</span>
+            </div>
+
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <span class="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-bold">
+                  {{ p.categoryLabel }}
+                </span>
+                <span class="text-[10px] font-mono text-slate-400">{{ p.sku }}</span>
+              </div>
+
+              <h3 class="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2">
+                {{ p.name }}
+              </h3>
+
+              <div class="flex items-baseline gap-2 pt-0.5">
+                <span class="text-base font-extrabold text-[#014530]">
+                  {{ formatRupiah(getEffectivePrice(p)) }}
+                </span>
+                <span v-if="p.isFlashSale && p.flashSalePrice" class="text-xs text-slate-400 line-through">
+                  {{ formatRupiah(p.price) }}
+                </span>
+              </div>
+
+              <div v-if="p.isMitra" class="text-[11px] font-semibold text-[#E51F2C] truncate">
+                Mitra: {{ p.partnerName }}
+              </div>
+            </div>
+          </div>
+
+          <!-- Middle: Quick Flags & Stock Stepper -->
+          <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+            <div class="flex items-center gap-1.5">
+              <button
+                type="button"
+                @click="handleToggleFlag(p, { isFeatured: !p.isFeatured })"
+                class="px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors"
+                :class="
+                  p.isFeatured
+                    ? 'bg-emerald-50 border-emerald-300 text-[#014530]'
+                    : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+                "
+              >
+                ★ Unggulan
+              </button>
+              <button
+                type="button"
+                @click="
+                  handleToggleFlag(p, {
+                    isFlashSale: !p.isFlashSale,
+                    flashSalePrice: !p.isFlashSale
+                      ? p.flashSalePrice || Math.max(500, Math.round(p.price * 0.85))
+                      : null,
+                  })
+                "
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors"
+                :class="
+                  p.isFlashSale
+                    ? 'bg-rose-50 border-rose-300 text-[#E51F2C]'
+                    : 'bg-slate-50 border-slate-200 text-slate-500 hover:bg-slate-100'
+                "
+              >
+                <Zap class="w-3 h-3" />
+                Promo
+              </button>
+            </div>
+
+            <div class="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-2 py-1 text-xs">
+              <span class="text-[10px] font-bold text-slate-500 mr-0.5">Stok</span>
+              <button
+                type="button"
+                @click="handleQuickStockDelta(p, -1)"
+                class="w-6 h-6 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-extrabold text-slate-700 cursor-pointer"
+              >
+                -
+              </button>
+              <span
+                class="w-8 text-center font-extrabold"
+                :class="p.stock <= 5 ? 'text-[#E51F2C]' : 'text-slate-900'"
+              >
+                {{ p.stock }}
+              </span>
+              <button
+                type="button"
+                @click="handleQuickStockDelta(p, 1)"
+                class="w-6 h-6 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 font-extrabold text-slate-700 cursor-pointer"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          <!-- Bottom: Clear Edit & Delete Actions -->
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              type="button"
+              @click="openEditProductModal(p)"
+              class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-slate-200 bg-slate-50 hover:bg-emerald-50 hover:border-[#014530] text-xs font-bold text-slate-700 hover:text-[#014530] cursor-pointer transition-colors"
+            >
+              <Pencil class="w-3.5 h-3.5" />
+              Edit Barang
+            </button>
+            <button
+              type="button"
+              @click="requestDeleteProduct(p)"
+              class="inline-flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-[#E51F2C] text-xs font-bold text-[#E51F2C] hover:text-white cursor-pointer transition-colors"
+            >
+              <Trash2 class="w-3.5 h-3.5" />
+              Hapus
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COMPACT TABLE VIEW (Optional on Desktop) -->
+      <div v-else class="rounded-3xl bg-white border border-slate-200 overflow-hidden shadow-sm">
         <div class="overflow-x-auto">
           <table class="w-full text-xs sm:text-sm">
             <thead class="bg-slate-50 text-slate-500 text-left border-b border-slate-200">
@@ -668,7 +953,7 @@ async function submitCouponForm() {
                   <div class="flex flex-wrap gap-1">
                     <button
                       type="button"
-                      @click="catalogStore.quickUpdateProduct(p.id, { isFeatured: !p.isFeatured })"
+                      @click="handleToggleFlag(p, { isFeatured: !p.isFeatured })"
                       class="px-2 py-0.5 rounded-full text-[10px] font-extrabold border cursor-pointer"
                       :class="
                         p.isFeatured
@@ -681,7 +966,7 @@ async function submitCouponForm() {
                     <button
                       type="button"
                       @click="
-                        catalogStore.quickUpdateProduct(p.id, {
+                        handleToggleFlag(p, {
                           isFlashSale: !p.isFlashSale,
                           flashSalePrice: !p.isFlashSale
                             ? p.flashSalePrice || Math.max(500, Math.round(p.price * 0.85))
@@ -712,7 +997,7 @@ async function submitCouponForm() {
                     </button>
                     <button
                       type="button"
-                      @click="handleDeleteProduct(p)"
+                      @click="requestDeleteProduct(p)"
                       class="p-2 rounded-lg border border-slate-200 hover:border-[#E51F2C] text-slate-400 hover:text-[#E51F2C] cursor-pointer"
                       title="Hapus Barang"
                     >
@@ -1570,6 +1855,57 @@ async function submitCouponForm() {
             </button>
           </div>
         </form>
+      </div>
+    </div>
+
+    <!-- ===================================== -->
+    <!-- MODAL: CONFIRM DELETE PRODUCT         -->
+    <!-- ===================================== -->
+    <div
+      v-if="deleteTarget"
+      class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4"
+    >
+      <div class="w-full max-w-md rounded-3xl bg-white border border-slate-200 p-6 shadow-2xl space-y-4">
+        <div class="flex items-start gap-3">
+          <div class="p-2.5 rounded-2xl bg-rose-100 text-[#E51F2C] shrink-0">
+            <Trash2 class="w-5 h-5" />
+          </div>
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Hapus Produk Ini?</h2>
+            <p class="text-xs text-slate-500 mt-1">
+              Produk akan dihapus permanen dari katalog dan database MySQL.
+            </p>
+          </div>
+        </div>
+
+        <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center gap-3">
+          <span class="text-2xl">{{ deleteTarget.emoji }}</span>
+          <div class="min-w-0">
+            <div class="text-sm font-extrabold text-slate-900 truncate">{{ deleteTarget.name }}</div>
+            <div class="text-[11px] font-mono text-slate-500">
+              {{ deleteTarget.sku }} • {{ formatRupiah(getEffectivePrice(deleteTarget)) }}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex justify-end gap-2 pt-1">
+          <button
+            type="button"
+            :disabled="isDeletingProduct"
+            @click="deleteTarget = null"
+            class="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 cursor-pointer"
+          >
+            Batal
+          </button>
+          <button
+            type="button"
+            :disabled="isDeletingProduct"
+            @click="confirmDeleteProduct"
+            class="px-4 py-2 rounded-xl bg-[#E51F2C] hover:bg-[#c51722] text-white text-xs font-extrabold cursor-pointer disabled:opacity-50"
+          >
+            {{ isDeletingProduct ? 'Menghapus...' : 'Ya, Hapus Produk' }}
+          </button>
+        </div>
       </div>
     </div>
 
