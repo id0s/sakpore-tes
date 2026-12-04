@@ -21,22 +21,74 @@ import FlashSaleTimer from '@/components/FlashSaleTimer.vue'
 
 const catalogStore = useCatalogStore()
 const currentSlide = ref(0)
+const isPaused = ref(false)
+const isDragging = ref(false)
+const dragStartX = ref(0)
+const dragDeltaX = ref(0)
 let slideTimer = null
 
+const AUTO_SLIDE_MS = 4500
+
+function startAutoSlide() {
+  stopAutoSlide()
+  slideTimer = setInterval(() => {
+    if (!isPaused.value && !isDragging.value) {
+      currentSlide.value = (currentSlide.value + 1) % HERO_BANNERS.length
+    }
+  }, AUTO_SLIDE_MS)
+}
+
+function stopAutoSlide() {
+  if (slideTimer) {
+    clearInterval(slideTimer)
+    slideTimer = null
+  }
+}
+
+function goToSlide(idx) {
+  const total = HERO_BANNERS.length
+  currentSlide.value = ((idx % total) + total) % total
+  startAutoSlide()
+}
+
 function nextSlide() {
-  currentSlide.value = (currentSlide.value + 1) % HERO_BANNERS.length
+  goToSlide(currentSlide.value + 1)
 }
 
 function prevSlide() {
-  currentSlide.value = (currentSlide.value - 1 + HERO_BANNERS.length) % HERO_BANNERS.length
+  goToSlide(currentSlide.value - 1)
+}
+
+function handlePointerDown(e) {
+  if (e.target.closest('a, button')) return
+  isDragging.value = true
+  dragStartX.value = e.clientX
+  dragDeltaX.value = 0
+}
+
+function handlePointerMove(e) {
+  if (!isDragging.value) return
+  dragDeltaX.value = e.clientX - dragStartX.value
+}
+
+function handlePointerUp() {
+  if (!isDragging.value) return
+  const threshold = 50
+  if (dragDeltaX.value <= -threshold) {
+    nextSlide()
+  } else if (dragDeltaX.value >= threshold) {
+    prevSlide()
+  }
+  isDragging.value = false
+  dragDeltaX.value = 0
 }
 
 onMounted(() => {
-  slideTimer = setInterval(nextSlide, 6000)
+  startAutoSlide()
 })
 
 onUnmounted(() => {
-  if (slideTimer) clearInterval(slideTimer)
+  stopAutoSlide()
 })
 
 const flashSaleProducts = computed(() => catalogStore.products.filter((p) => p.isFlashSale).slice(0, 4))
@@ -56,77 +108,96 @@ const adminWaUrl = computed(
   <div class="space-y-12">
     <!-- Hero Carousel -->
     <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
-      <div class="relative rounded-3xl overflow-hidden shadow-xl border border-slate-200/70">
+      <div
+        class="relative rounded-3xl overflow-hidden shadow-xl border border-slate-200/70 select-none touch-pan-y cursor-grab active:cursor-grabbing"
+        @mouseenter="isPaused = true"
+        @mouseleave="
+          isPaused = false;
+          handlePointerUp();
+        "
+        @pointerdown="handlePointerDown"
+        @pointermove="handlePointerMove"
+        @pointerup="handlePointerUp"
+        @pointercancel="handlePointerUp"
+      >
+        <!-- Sliding Track -->
         <div
-          v-for="(banner, index) in HERO_BANNERS"
-          v-show="currentSlide === index"
-          :key="banner.id"
-          class="relative px-6 py-10 sm:px-12 sm:py-16 text-white transition-all"
-          :class="
-            banner.accent === 'red'
-              ? 'bg-gradient-to-br from-[#b91520] via-[#E51F2C] to-[#014530]'
-              : 'bg-gradient-to-br from-[#012e20] via-[#014530] to-[#0a684a]'
-          "
+          class="flex"
+          :class="isDragging ? '' : 'transition-transform duration-500 ease-out'"
+          :style="{
+            transform: `translateX(calc(-${currentSlide * 100}% + ${dragDeltaX}px))`,
+          }"
         >
-          <!-- Subtle decorative pattern -->
-          <div class="absolute right-6 top-6 opacity-10 pointer-events-none hidden md:block">
-            <img src="/logo-sakpore.png" alt="" class="w-56 h-56 rounded-full object-contain" />
-          </div>
+          <div
+            v-for="banner in HERO_BANNERS"
+            :key="banner.id"
+            class="w-full shrink-0 relative px-6 py-10 sm:px-14 sm:py-16 text-white"
+            :class="
+              banner.accent === 'red'
+                ? 'bg-gradient-to-br from-[#b91520] via-[#E51F2C] to-[#014530]'
+                : 'bg-gradient-to-br from-[#012e20] via-[#014530] to-[#0a684a]'
+            "
+          >
+            <!-- Subtle decorative pattern -->
+            <div class="absolute right-6 top-6 opacity-10 pointer-events-none hidden md:block">
+              <img src="/logo-sakpore.png" alt="" class="w-56 h-56 rounded-full object-contain" />
+            </div>
 
-          <div class="relative z-10 max-w-2xl space-y-4">
-            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[11px] font-extrabold tracking-wider uppercase">
-              <Sparkles class="w-3.5 h-3.5 text-amber-300" />
-              {{ banner.badge }}
-            </span>
-            <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-              {{ banner.title }}
-            </h1>
-            <p class="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
-              {{ banner.subtitle }}
-            </p>
-            <div class="pt-2 flex flex-wrap items-center gap-3">
-              <RouterLink
-                :to="banner.ctaTo"
-                class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-sm font-extrabold shadow-lg transition-transform active:scale-95"
-              >
-                {{ banner.ctaLabel }}
-                <ArrowRight class="w-4 h-4" />
-              </RouterLink>
-              <RouterLink
-                to="/lacak"
-                class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-bold transition-colors"
-              >
-                Lacak Pesanan
-              </RouterLink>
+            <div class="relative z-10 max-w-2xl space-y-4">
+              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[11px] font-extrabold tracking-wider uppercase">
+                <Sparkles class="w-3.5 h-3.5 text-amber-300" />
+                {{ banner.badge }}
+              </span>
+              <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
+                {{ banner.title }}
+              </h1>
+              <p class="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
+                {{ banner.subtitle }}
+              </p>
+              <div class="pt-2 flex flex-wrap items-center gap-3 pb-4 sm:pb-0">
+                <RouterLink
+                  :to="banner.ctaTo"
+                  class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-sm font-extrabold shadow-lg transition-transform active:scale-95"
+                >
+                  {{ banner.ctaLabel }}
+                  <ArrowRight class="w-4 h-4" />
+                </RouterLink>
+                <RouterLink
+                  to="/lacak"
+                  class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-bold transition-colors"
+                >
+                  Lacak Pesanan
+                </RouterLink>
+              </div>
             </div>
           </div>
         </div>
 
-        <!-- Carousel Controls -->
+        <!-- Carousel Controls (Visible on Mobile & Desktop) -->
         <button
           type="button"
-          @click="prevSlide"
-          class="hidden sm:flex absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer"
+          @click.stop="prevSlide"
+          class="flex absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer z-20 transition-colors"
           aria-label="Slide sebelumnya"
         >
-          <ChevronLeft class="w-5 h-5" />
+          <ChevronLeft class="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
         <button
           type="button"
-          @click="nextSlide"
-          class="hidden sm:flex absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer"
+          @click.stop="nextSlide"
+          class="flex absolute right-2.5 sm:right-3 top-1/2 -translate-y-1/2 w-8 h-8 sm:w-10 sm:h-10 rounded-full bg-black/25 hover:bg-black/45 text-white items-center justify-center backdrop-blur-sm cursor-pointer z-20 transition-colors"
           aria-label="Slide berikutnya"
         >
-          <ChevronRight class="w-5 h-5" />
+          <ChevronRight class="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
 
-        <!-- Dots -->
-        <div class="absolute bottom-4 left-1/2 -translate-x-1/2 flex items-center gap-2">
+        <!-- Dots + Slide Indicator -->
+        <div class="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 px-3 py-1.5 rounded-full bg-black/20 backdrop-blur-xs">
           <button
             v-for="(banner, idx) in HERO_BANNERS"
             :key="banner.id"
             type="button"
-            @click="currentSlide = idx"
+            @click.stop="goToSlide(idx)"
             class="h-2 rounded-full transition-all cursor-pointer"
             :class="currentSlide === idx ? 'w-7 bg-white' : 'w-2 bg-white/45 hover:bg-white/75'"
             :aria-label="`Pilih slide ${idx + 1}`"
