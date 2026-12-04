@@ -129,30 +129,63 @@ const adminWaUrl = computed(
           <div
             v-for="banner in HERO_BANNERS"
             :key="banner.id"
-            class="w-full shrink-0 relative px-6 py-10 sm:px-12 sm:py-16 text-white"
+            class="w-full shrink-0 relative px-6 py-10 sm:px-12 sm:py-14 lg:py-16 text-white overflow-hidden min-h-[340px] sm:min-h-[380px] flex items-center"
             :class="
               banner.accent === 'red'
-                ? 'bg-gradient-to-br from-[#b91520] via-[#E51F2C] to-[#014530]'
-                : 'bg-gradient-to-br from-[#012e20] via-[#014530] to-[#0a684a]'
+                ? 'bg-[#8f111a]'
+                : 'bg-[#012e20]'
             "
           >
-            <!-- Subtle decorative pattern -->
-            <div class="absolute right-6 top-6 opacity-10 pointer-events-none hidden md:block">
-              <img src="/logo-sakpore.png" alt="" class="w-56 h-56 rounded-full object-contain" />
-            </div>
+            <!-- Background Illustration -->
+            <img
+              v-if="banner.image"
+              :src="banner.image"
+              :alt="banner.badge"
+              draggable="false"
+              class="absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
+            />
 
-            <div class="relative z-10 max-w-2xl space-y-4">
-              <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm border border-white/20 text-[11px] font-extrabold tracking-wider uppercase">
-                <Sparkles class="w-3.5 h-3.5 text-amber-300" />
+            <!-- Editorial Scrim for Crisp Text Contrast -->
+            <div
+              class="absolute inset-0 pointer-events-none"
+              :class="
+                banner.accent === 'red'
+                  ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/82 sm:via-[#b91520]/70 to-[#014530]/20'
+                  : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/82 sm:via-[#014530]/72 to-[#014530]/15'
+              "
+            />
+
+            <div class="relative z-10 max-w-xl space-y-4">
+              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[11px] font-bold tracking-[0.06em] uppercase shadow-xs">
+                <Sparkles class="w-3.5 h-3.5 text-amber-300 shrink-0" />
                 {{ banner.badge }}
               </span>
-              <h1 class="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight tracking-tight">
-                {{ banner.title }}
+
+              <h1 class="font-display text-3xl sm:text-4xl lg:text-[46px] font-bold leading-[1.12] tracking-[-0.02em] text-balance drop-shadow-sm">
+                <span>{{ banner.titlePrefix }}</span>
+                <span
+                  class="text-amber-300 underline decoration-[#E51F2C]/90 decoration-4 underline-offset-4"
+                  v-if="banner.accent === 'green'"
+                >{{ banner.titleHighlight }}</span>
+                <span v-else class="text-amber-200">{{ banner.titleHighlight }}</span>
               </h1>
-              <p class="text-sm sm:text-base text-white/90 leading-relaxed max-w-xl">
+
+              <p class="text-sm sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
                 {{ banner.subtitle }}
               </p>
-              <div class="pt-2 flex flex-wrap items-center gap-3 pb-4 sm:pb-0">
+
+              <!-- Micro Highlight Pills -->
+              <div v-if="banner.highlights?.length" class="flex flex-wrap gap-2">
+                <span
+                  v-for="tag in banner.highlights"
+                  :key="tag"
+                  class="px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
+                >
+                  ✓ {{ tag }}
+                </span>
+              </div>
+
+              <div class="pt-1.5 flex flex-wrap items-center gap-3 pb-5 sm:pb-2">
                 <RouterLink
                   :to="banner.ctaTo"
                   class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-sm font-extrabold shadow-lg transition-transform active:scale-95"
@@ -162,7 +195,7 @@ const adminWaUrl = computed(
                 </RouterLink>
                 <RouterLink
                   to="/lacak"
-                  class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 border border-white/25 text-white text-sm font-bold transition-colors"
+                  class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-sm font-bold transition-colors"
                 >
                   Lacak Pesanan
                 </RouterLink>
