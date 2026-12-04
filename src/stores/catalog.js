@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
 import { CATEGORIES, COUPONS, PRODUCTS, STORE_CONFIG } from '@/data/catalog'
+import { apiRequest, isApiEnabled } from '@/utils/api'
 import { DEFAULT_STATIC_QRIS, parseAndValidateQris } from '@/utils/qris'
 import {
   couponAdminSchema,
@@ -33,7 +34,7 @@ export function buildDefaultSettings() {
       ...cloneDeep(STORE_CONFIG.qris),
       baseStaticQris: STORE_CONFIG.qris.baseStaticQris || DEFAULT_STATIC_QRIS,
       enabled: true,
-      mode: 'DYNAMIC_EMV', // 'DYNAMIC_EMV' | 'STATIC_IMAGE'
+      mode: 'DYNAMIC_EMV',
       staticImageUrl: null,
     },
     cod: {
@@ -59,7 +60,6 @@ function loadSettingsWithMigration() {
       ...(saved.cod || {}),
     },
   }
-  // Auto-upgrade old default placeholder NMID/missing baseStaticQris to the real QRIS
   if (!merged.qris.baseStaticQris || merged.qris.nmid === 'ID1024319804521') {
     merged.qris.baseStaticQris = defaults.qris.baseStaticQris
     merged.qris.merchantName = defaults.qris.merchantName
@@ -84,6 +84,8 @@ export const useCatalogStore = defineStore('catalog', () => {
   const products = ref(loadJson(PRODUCTS_STORAGE_KEY, PRODUCTS))
   const settings = ref(loadSettingsWithMigration())
   const coupons = ref(loadJson(COUPONS_STORAGE_KEY, COUPONS))
+  const dbConnected = ref(false)
+  const isLoaded = ref(false)
 
   watch(
     products,
@@ -91,7 +93,7 @@ export const useCatalogStore = defineStore('catalog', () => {
       try {
         localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(val))
       } catch {
-        // Ignore storage error
+        // Ignore
       }
     },
     { deep: true }
@@ -103,7 +105,7 @@ export const useCatalogStore = defineStore('catalog', () => {
       try {
         localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(val))
       } catch {
-        // Ignore storage error
+        // Ignore
       }
     },
     { deep: true }
@@ -115,7 +117,7 @@ export const useCatalogStore = defineStore('catalog', () => {
       try {
         localStorage.setItem(COUPONS_STORAGE_KEY, JSON.stringify(val))
       } catch {
-        // Ignore storage error
+        // Ignore
       }
     },
     { deep: true }
@@ -123,11 +125,31 @@ export const useCatalogStore = defineStore('catalog', () => {
 
   const activeCoupons = computed(() => coupons.value.filter((c) => c.active))
 
+  async function initFromServer() {
+    if (!isApiEnabled()) {
+      isLoaded.value = true
+      return false
+    }
+    try {
+      const data = await apiRequest('/bootstrap')
+      if (Array.isArray(data?.products)) products.value = data.products
+      if (data?.settings) settings.value = data.settings
+      if (Array.isArray(data?.coupons)) coupons.value = data.coupons
+      dbConnected.value = true
+      isLoaded.value = true
+      return true
+    } catch {
+      dbConnected.value = false
+      isLoaded.value = true
+      return false
+    }
+  }
+
   function findCategoryLabel(catId) {
     return CATEGORIES.find((c) => c.id === catId)?.name || 'Lainnya'
   }
 
-  function saveProduct(rawInput, editingId = null) {
+  async function saveProduct(rawInput, editingId = null) {
     const parsed = productAdminSchema.safeParse(rawInput)
     if (!parsed.success) {
       const errors = {}
@@ -139,6 +161,28 @@ export const useCatalogStore = defineStore('catalog', () => {
     }
 
     const data = parsed.data
+
+    if (isApiEnabled()) {
+      try {
+        const endpoint = editingId ? `/admin/products/${editingId}` : '/admin/products'
+        const method = editingId ? 'PUT' : 'POST'
+        const res = await apiRequest(endpoint, { method, body: data })
+        if (Array.isArray(res?.products)) products.value = res.products
+        return {
+          ok: true,
+          message: editingId
+            ? `Produk "${data.name}" berhasil diperbarui di MySQL.`
+            : `Produk "${data.name}" berhasil ditambahkan ke MySQL.`,
+        }
+      } catch (err) {
+        return {
+          ok: false,
+          errors: err.data?.errors || {},
+          message: err.message,
+        }
+      }
+    }
+
     const duplicateSku = products.value.find(
       (p) => p.sku.toUpperCase() === data.sku && p.id !== editingId
     )
@@ -192,21 +236,40 @@ export const useCatalogStore = defineStore('catalog', () => {
     return { ok: true, product: normalizedRecord, message: `Produk "${normalizedRecord.name}" berhasil ditambahkan.` }
   }
 
-  function quickUpdateProduct(productId, patch) {
+  async function quickUpdateProduct(productId, patch) {
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest(`/admin/products/${productId}`, { method: 'PATCH', body: patch })
+        if (Array.isArray(res?.products)) products.value = res.products
+        return { ok: true }
+      } catch (err) {
+        return { ok: false, message: err.message }
+      }
+    }
     const prod = products.value.find((p) => p.id === productId)
     if (!prod) return { ok: false, message: 'Produk tidak ditemukan.' }
     Object.assign(prod, patch)
     return { ok: true, product: prod }
   }
 
-  function deleteProduct(productId) {
+  async function deleteProduct(productId) {
+    if (isApiEnabled()) {
+      try {
+        const prodName = products.value.find((p) => p.id === productId)?.name || 'Produk'
+        const res = await apiRequest(`/admin/products/${productId}`, { method: 'DELETE' })
+        if (Array.isArray(res?.products)) products.value = res.products
+        return { ok: true, message: `"${prodName}" dihapus dari MySQL.` }
+      } catch (err) {
+        return { ok: false, message: err.message }
+      }
+    }
     const idx = products.value.findIndex((p) => p.id === productId)
     if (idx === -1) return { ok: false, message: 'Produk tidak ditemukan.' }
     const [removed] = products.value.splice(idx, 1)
     return { ok: true, message: `Produk "${removed.name}" dihapus.` }
   }
 
-  function savePaymentSettings(rawInput) {
+  async function savePaymentSettings(rawInput) {
     const parsed = paymentSettingsSchema.safeParse(rawInput)
     if (!parsed.success) {
       const errors = {}
@@ -222,6 +285,17 @@ export const useCatalogStore = defineStore('catalog', () => {
     }
 
     const d = parsed.data
+
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest('/admin/settings', { method: 'PUT', body: d })
+        if (res?.settings) settings.value = res.settings
+        return { ok: true, message: 'Pengaturan pembayaran, QRIS, & COD tersimpan ke MySQL.' }
+      } catch (err) {
+        return { ok: false, errors: err.data?.errors || {}, message: err.message }
+      }
+    }
+
     const cleanWa = normalizeIndonesianPhone(d.waAdmin) || d.waAdmin
     const qrisMeta = d.baseStaticQris ? parseAndValidateQris(d.baseStaticQris) : null
     settings.value.waAdmin = cleanWa
@@ -248,7 +322,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     return { ok: true, message: 'Pengaturan pembayaran, QRIS, & COD berhasil disimpan.' }
   }
 
-  function saveCoupon(rawInput) {
+  async function saveCoupon(rawInput) {
     const parsed = couponAdminSchema.safeParse(rawInput)
     if (!parsed.success) {
       const errors = {}
@@ -259,6 +333,17 @@ export const useCatalogStore = defineStore('catalog', () => {
       return { ok: false, errors, message: parsed.error.issues[0]?.message || 'Data kupon tidak valid.' }
     }
     const d = parsed.data
+
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest('/admin/coupons', { method: 'POST', body: d })
+        if (Array.isArray(res?.coupons)) coupons.value = res.coupons
+        return { ok: true, message: `Kupon ${d.code} tersimpan ke MySQL.` }
+      } catch (err) {
+        return { ok: false, errors: {}, message: err.message }
+      }
+    }
+
     const existingIdx = coupons.value.findIndex((c) => c.code === d.code)
     if (existingIdx !== -1) {
       coupons.value[existingIdx] = d
@@ -268,16 +353,41 @@ export const useCatalogStore = defineStore('catalog', () => {
     return { ok: true, message: `Kupon ${d.code} ditambahkan.` }
   }
 
-  function toggleCouponActive(code) {
+  async function toggleCouponActive(code) {
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest(`/admin/coupons/${encodeURIComponent(code)}/toggle`, { method: 'PATCH' })
+        if (Array.isArray(res?.coupons)) coupons.value = res.coupons
+      } catch {
+        // Ignore
+      }
+      return
+    }
     const c = coupons.value.find((x) => x.code === code)
     if (c) c.active = !c.active
   }
 
-  function deleteCoupon(code) {
+  async function deleteCoupon(code) {
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest(`/admin/coupons/${encodeURIComponent(code)}`, { method: 'DELETE' })
+        if (Array.isArray(res?.coupons)) coupons.value = res.coupons
+      } catch {
+        // Ignore
+      }
+      return
+    }
     coupons.value = coupons.value.filter((x) => x.code !== code)
   }
 
-  function resetCatalogToDefault() {
+  async function resetCatalogToDefault() {
+    if (isApiEnabled()) {
+      const res = await apiRequest('/admin/reset', { method: 'POST' })
+      if (Array.isArray(res?.products)) products.value = res.products
+      if (res?.settings) settings.value = res.settings
+      if (Array.isArray(res?.coupons)) coupons.value = res.coupons
+      return
+    }
     products.value = cloneDeep(PRODUCTS)
     settings.value = buildDefaultSettings()
     coupons.value = cloneDeep(COUPONS)
@@ -288,6 +398,9 @@ export const useCatalogStore = defineStore('catalog', () => {
     settings,
     coupons,
     activeCoupons,
+    dbConnected,
+    isLoaded,
+    initFromServer,
     saveProduct,
     quickUpdateProduct,
     deleteProduct,

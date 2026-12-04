@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import {
   Search,
@@ -33,13 +33,21 @@ const cancelError = ref('')
 
 watch(
   () => route.params.code,
-  (code) => {
+  async (code) => {
     searchCode.value = String(code || '')
     showCancelBox.value = false
     cancelReason.value = ''
     cancelError.value = ''
-  }
+    if (code) {
+      await ordersStore.fetchOrderByCode(String(code))
+    }
+  },
+  { immediate: true }
 )
+
+onMounted(() => {
+  ordersStore.syncDeviceOrders()
+})
 
 const activeOrder = computed(() => {
   if (!route.params.code) return null
@@ -72,10 +80,10 @@ function handleLookup() {
   router.push(`/lacak/${clean}`)
 }
 
-function handleCancelOrder() {
+async function handleCancelOrder() {
   cancelError.value = ''
   if (!activeOrder.value) return
-  const res = ordersStore.cancelOrderByCustomer(activeOrder.value.orderCode, cancelReason.value)
+  const res = await ordersStore.cancelOrderByCustomer(activeOrder.value.orderCode, cancelReason.value)
   if (!res.ok) {
     cancelError.value = res.message
     toast.error(res.message)

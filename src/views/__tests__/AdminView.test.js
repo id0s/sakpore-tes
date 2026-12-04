@@ -112,11 +112,11 @@ describe('Admin Authentication, Guard & Management', () => {
     expect(relogin.ok).toBe(true)
   })
 
-  it('validates product creation, flash sale pricing, and payment settings in catalog store', () => {
+  it('validates product creation, flash sale pricing, and payment settings in catalog store', async () => {
     const store = useCatalogStore()
     const initialCount = store.products.length
 
-    const badFlash = store.saveProduct({
+    const badFlash = await store.saveProduct({
       name: 'Bakwan Crispy Sakpore',
       sku: 'SKP-TST-01',
       category: 'makanan',
@@ -129,7 +129,7 @@ describe('Admin Authentication, Guard & Management', () => {
     expect(badFlash.ok).toBe(false)
     expect(badFlash.errors.flashSalePrice).toBeTruthy()
 
-    const goodProd = store.saveProduct({
+    const goodProd = await store.saveProduct({
       name: 'Bakwan Crispy Sakpore',
       sku: 'SKP-TST-01',
       category: 'makanan',
@@ -142,7 +142,7 @@ describe('Admin Authentication, Guard & Management', () => {
     expect(goodProd.ok).toBe(true)
     expect(store.products.length).toBe(initialCount + 1)
 
-    const badPay = store.savePaymentSettings({
+    const badPay = await store.savePaymentSettings({
       qrisEnabled: false,
       codEnabled: false,
       qrisMode: 'DYNAMIC_EMV',
@@ -159,7 +159,7 @@ describe('Admin Authentication, Guard & Management', () => {
     })
     expect(badPay.ok).toBe(false)
 
-    const goodPay = store.savePaymentSettings({
+    const goodPay = await store.savePaymentSettings({
       qrisEnabled: true,
       codEnabled: true,
       qrisMode: 'DYNAMIC_EMV',

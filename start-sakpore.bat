@@ -1,19 +1,27 @@
 @echo off
-title SAKPORE SMKN 2 Pekalongan - Local Server
+title SAKPORE SMKN 2 Pekalongan - MySQL & Web Server
 cd /d "%~dp0"
 echo ======================================================
-echo   SAKPORE - SMK Negeri 2 Pekalongan (Local Deploy)
+echo   SAKPORE - SMK Negeri 2 Pekalongan (MySQL + PHP)
 echo   Akses di browser: http://localhost:8080
 echo ======================================================
 echo.
-where node >nul 2>nul
-if %errorlevel%==0 (
-  echo [INFO] Menjalankan via Vite Preview...
-  npx vite preview --host 0.0.0.0 --port 8080
-) else if exist "D:\xampp\php\php.exe" (
-  echo [INFO] Menjalankan production build via PHP Built-in Server...
+
+netstat -ano | findstr ":3306 " >nul 2>nul
+if %errorlevel% neq 0 (
+  if exist "D:\xampp\mysql\bin\mysqld.exe" (
+    echo [INFO] Menyalakan MySQL XAMPP pada port 3306...
+    start "XAMPP MySQL" /min cmd /c "cd /d D:\xampp && D:\xampp\mysql\bin\mysqld.exe --defaults-file=D:\xampp\mysql\bin\my.ini --standalone"
+    timeout /t 3 /nobreak >nul
+  )
+) else (
+  echo [INFO] MySQL sudah berjalan di port 3306.
+)
+
+if exist "D:\xampp\php\php.exe" (
+  echo [INFO] Menjalankan Web + REST API Server di http://0.0.0.0:8080 ...
   "D:\xampp\php\php.exe" -S 0.0.0.0:8080 router.php
 ) else (
-  echo [ERROR] Node.js maupun D:\xampp\php\php.exe tidak ditemukan.
+  echo [ERROR] D:\xampp\php\php.exe tidak ditemukan.
   pause
 )

@@ -243,7 +243,7 @@ async function handleSubmit() {
       destinationDetail = cleanData.deliveryAddress
     }
 
-    const newOrder = ordersStore.createOrder({
+    const newOrder = await ordersStore.createOrder({
       orderCode: previewOrderCode.value,
       customerName: cleanData.customerName,
       customerPhone: normalizedPhone,
@@ -269,6 +269,8 @@ async function handleSubmit() {
     cart.clearSelectedItems()
     toast.success(`Pesanan #${newOrder.orderCode} berhasil dibuat!`)
     router.push(`/lacak/${newOrder.orderCode}`)
+  } catch (err) {
+    toast.error(err?.message || 'Gagal menyimpan pesanan ke database.')
   } finally {
     isSubmitting.value = false
   }

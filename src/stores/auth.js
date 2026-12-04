@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
+import { apiRequest, isApiEnabled } from '@/utils/api'
 import { adminLoginSchema, changePasswordSchema } from '@/utils/validation'
 
 const SESSION_STORAGE_KEY = 'sakpore_admin_session_v1'
@@ -10,9 +11,6 @@ const SESSION_TTL_MS = 4 * 60 * 60 * 1000 // 4 hours
 const MAX_FAILED_ATTEMPTS = 5
 const LOCKOUT_DURATION_MS = 60 * 1000 // 60 seconds
 
-/**
- * Compute salted SHA-256 hex digest using WebCrypto (with deterministic fallback for non-secure contexts).
- */
 export async function hashPassword(password, salt = 'SAKPORE_SMKN2_PKL') {
   const payload = `${salt}::${password}`
   if (typeof window !== 'undefined' && window.crypto?.subtle) {
@@ -22,7 +20,6 @@ export async function hashPassword(password, salt = 'SAKPORE_SMKN2_PKL') {
       .map((b) => b.toString(16).padStart(2, '0'))
       .join('')
   }
-  // Fallback FNV-1a double pass for environments without crypto.subtle
   let h1 = 2166136261
   let h2 = 33554467
   for (let i = 0; i < payload.length; i += 1) {
@@ -127,8 +124,22 @@ export const useAuthStore = defineStore('auth', () => {
     return isSessionValid.value
   }
 
+  async function verifySessionWithServer() {
+    if (!validateSessionOrLogout()) return false
+    if (!isApiEnabled()) return true
+    try {
+      await apiRequest('/auth/me')
+      return true
+    } catch (err) {
+      if (err?.status === 401) {
+        persistSession(null)
+        return false
+      }
+      return true
+    }
+  }
+
   async function login(rawInput) {
-    // 1. Check active brute-force lockout
     const now = Date.now()
     if (lockoutState.value.lockedUntil && now < lockoutState.value.lockedUntil) {
       const waitSec = Math.ceil((lockoutState.value.lockedUntil - now) / 1000)
@@ -140,7 +151,6 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
 
-    // 2. Schema validation
     const parsed = adminLoginSchema.safeParse(rawInput)
     if (!parsed.success) {
       const errors = {}
@@ -156,6 +166,39 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     const { username, password } = parsed.data
+
+    // Use real MySQL/PHP auth API when running on HTTP server
+    if (isApiEnabled()) {
+      try {
+        const data = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: { username, password },
+          token: null,
+        })
+        persistLockout({ failedAttempts: 0, lockedUntil: 0 })
+        persistSession(data.session)
+        return {
+          ok: true,
+          session: data.session,
+          message: data.message || `Selamat datang, ${data.session.name}!`,
+        }
+      } catch (err) {
+        const errData = err.data || {}
+        if (errData.locked && errData.lockedUntil) {
+          persistLockout({ failedAttempts: 0, lockedUntil: Number(errData.lockedUntil) })
+        } else if (errData.failedAttempts) {
+          persistLockout({ failedAttempts: Number(errData.failedAttempts), lockedUntil: 0 })
+        }
+        return {
+          ok: false,
+          locked: Boolean(errData.locked),
+          errors: { password: err.message },
+          message: err.message,
+        }
+      }
+    }
+
+    // Offline / Vitest local auth fallback
     const accounts = await loadAccounts()
     const account = accounts.find(
       (a) => a.username === username || (a.aliases && a.aliases.includes(username))
@@ -187,7 +230,6 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
 
-    // 3. Successful login -> reset lockout & issue session
     persistLockout({ failedAttempts: 0, lockedUntil: 0 })
     const randomToken =
       typeof window !== 'undefined' && window.crypto?.randomUUID
@@ -231,6 +273,22 @@ export const useAuthStore = defineStore('auth', () => {
       }
     }
 
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest('/auth/change-password', {
+          method: 'POST',
+          body: parsed.data,
+        })
+        return { ok: true, message: res.message }
+      } catch (err) {
+        return {
+          ok: false,
+          errors: err.data?.errors || {},
+          message: err.message,
+        }
+      }
+    }
+
     const accounts = await loadAccounts()
     const idx = accounts.findIndex((a) => a.id === session.value.id)
     if (idx === -1) {
@@ -257,6 +315,9 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function logout() {
+    if (isApiEnabled() && session.value?.token) {
+      apiRequest('/auth/logout', { method: 'POST', token: session.value.token }).catch(() => {})
+    }
     persistSession(null)
   }
 
@@ -270,5 +331,6 @@ export const useAuthStore = defineStore('auth', () => {
     logout,
     changePassword,
     validateSessionOrLogout,
+    verifySessionWithServer,
   }
 })

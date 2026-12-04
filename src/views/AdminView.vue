@@ -39,10 +39,15 @@ const catalogStore = useCatalogStore()
 const ordersStore = useOrdersStore()
 const toast = useToastStore()
 
-onMounted(() => {
-  if (!authStore.validateSessionOrLogout()) {
+onMounted(async () => {
+  const valid = await authStore.verifySessionWithServer()
+  if (!valid) {
     router.replace('/admin/login')
+    return
   }
+  await catalogStore.initFromServer()
+  await ordersStore.fetchAllAdminOrders()
+  syncPaymentFormFromStore()
 })
 
 // ==========================================
@@ -103,10 +108,12 @@ const totalRevenue = computed(() =>
 const qrisCount = computed(() => ordersStore.orders.filter((o) => o.paymentMethod === 'QRIS').length)
 const codCount = computed(() => ordersStore.orders.filter((o) => o.paymentMethod === 'COD').length)
 
-function advanceStatus(orderCode, nextStatus) {
-  const res = ordersStore.updateOrderStatus(orderCode, nextStatus)
+async function advanceStatus(orderCode, nextStatus) {
+  const res = await ordersStore.updateOrderStatus(orderCode, nextStatus)
   if (res.ok) {
     toast.success(`Pesanan #${orderCode} diperbarui ke ${ORDER_STATUS_META[nextStatus].label}`)
+  } else if (res.message) {
+    toast.error(res.message)
   }
 }
 
@@ -224,7 +231,7 @@ function handleProductImageUpload(event) {
   reader.readAsDataURL(file)
 }
 
-function submitProductForm() {
+async function submitProductForm() {
   productFormErrors.value = {}
   const payload = {
     name: productForm.name,
@@ -249,7 +256,7 @@ function submitProductForm() {
     })),
   }
 
-  const res = catalogStore.saveProduct(payload, editingProductId.value)
+  const res = await catalogStore.saveProduct(payload, editingProductId.value)
   if (!res.ok) {
     productFormErrors.value = res.errors || {}
     toast.error(res.message)
@@ -259,18 +266,18 @@ function submitProductForm() {
   showProductModal.value = false
 }
 
-function handleQuickStockDelta(product, delta) {
+async function handleQuickStockDelta(product, delta) {
   const next = Math.max(0, Number(product.stock || 0) + delta)
-  catalogStore.quickUpdateProduct(product.id, { stock: next })
+  await catalogStore.quickUpdateProduct(product.id, { stock: next })
 }
 
-function handleDeleteProduct(product) {
-  const res = catalogStore.deleteProduct(product.id)
+async function handleDeleteProduct(product) {
+  const res = await catalogStore.deleteProduct(product.id)
   if (res.ok) toast.info(res.message)
 }
 
-function handleResetCatalog() {
-  catalogStore.resetCatalogToDefault()
+async function handleResetCatalog() {
+  await catalogStore.resetCatalogToDefault()
   syncPaymentFormFromStore()
   toast.info('Data barang, kupon, & pengaturan pembayaran dikembalikan ke awal.')
 }
@@ -395,9 +402,9 @@ function handleStaticQrisUpload(event) {
   reader.readAsDataURL(file)
 }
 
-function submitPaymentSettings() {
+async function submitPaymentSettings() {
   paymentErrors.value = {}
-  const res = catalogStore.savePaymentSettings({
+  const res = await catalogStore.savePaymentSettings({
     qrisEnabled: paymentForm.qrisEnabled,
     codEnabled: paymentForm.codEnabled,
     qrisMode: paymentForm.qrisMode,
@@ -435,9 +442,9 @@ const couponForm = reactive({
 })
 const couponErrors = ref({})
 
-function submitCouponForm() {
+async function submitCouponForm() {
   couponErrors.value = {}
-  const res = catalogStore.saveCoupon({
+  const res = await catalogStore.saveCoupon({
     code: couponForm.code,
     type: couponForm.type,
     value: parseRupiahInput(couponForm.value),
