@@ -40,13 +40,13 @@ const navLinks = [
 <template>
   <header class="no-print sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur-md">
     <!-- Top Info Strip -->
-    <div class="bg-[#014530] text-white text-[11px] font-medium py-1.5 px-4">
-      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="inline-block w-2 h-2 rounded-full bg-[#E51F2C] animate-pulse"></span>
-          <span>Teaching Factory &amp; Business Center Resmi <strong>SMK Negeri 2 Pekalongan</strong></span>
+    <div class="bg-[#014530] text-white text-[10px] sm:text-[11px] font-medium py-1.5 px-3 sm:px-4">
+      <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="inline-block w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-[#E51F2C] animate-pulse shrink-0"></span>
+          <span class="truncate">Business Center Resmi <strong>SMK Negeri 2 Pekalongan</strong></span>
         </div>
-        <div class="hidden sm:flex items-center gap-4 text-emerald-100">
+        <div class="hidden sm:flex items-center gap-4 text-emerald-100 shrink-0">
           <span>Pembayaran: <strong class="text-white">QRIS &amp; COD</strong></span>
           <span>•</span>
           <span>Jl. Perintis Kemerdekaan No. 29, Pekalongan</span>
@@ -55,19 +55,19 @@ const navLinks = [
     </div>
 
     <!-- Main Header -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Brand -->
-      <RouterLink to="/" class="flex items-center gap-2.5 shrink-0 group">
+      <RouterLink to="/" class="flex items-center gap-2 sm:gap-2.5 shrink-0 group">
         <img
           src="/logo-sakpore.png"
           alt="Logo Sakpore SMKN 2 Pekalongan"
-          class="w-10 h-10 rounded-full object-cover ring-2 ring-[#014530]/15 group-hover:scale-105 transition-transform"
+          class="w-8 h-8 sm:w-10 sm:h-10 rounded-full object-cover ring-2 ring-[#014530]/15 group-hover:scale-105 transition-transform"
         />
         <div class="leading-none space-y-0.5">
-          <div class="font-display text-[22px] font-bold tracking-[-0.015em] text-[#014530]">
+          <div class="font-display text-lg sm:text-[22px] font-bold tracking-[-0.015em] text-[#014530]">
             Sakpore<span class="text-[#E51F2C]">.</span>
           </div>
-          <div class="text-[9.5px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+          <div class="text-[8.5px] sm:text-[9.5px] font-semibold uppercase tracking-[0.12em] sm:tracking-[0.14em] text-slate-500">
             SMKN 2 Pekalongan
           </div>
         </div>
@@ -134,14 +134,14 @@ const navLinks = [
 
         <RouterLink
           to="/wishlist"
-          class="relative p-2.5 rounded-xl border border-slate-200 hover:border-[#E51F2C]/40 hover:bg-rose-50/40 text-slate-700 transition-colors"
+          class="relative p-2 sm:p-2.5 rounded-xl border border-slate-200 hover:border-[#E51F2C]/40 hover:bg-rose-50/40 text-slate-700 transition-colors"
           aria-label="Wishlist"
           title="Produk Favorit"
         >
-          <Heart class="w-5 h-5" :class="cart.wishlistIds.length ? 'text-[#E51F2C] fill-[#E51F2C]' : ''" />
+          <Heart class="w-4 h-4 sm:w-5 sm:h-5" :class="cart.wishlistIds.length ? 'text-[#E51F2C] fill-[#E51F2C]' : ''" />
           <span
             v-if="cart.wishlistIds.length > 0"
-            class="absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-[#E51F2C] text-white text-[10px] font-extrabold flex items-center justify-center shadow"
+            class="absolute -top-1.5 -right-1.5 min-w-[18px] sm:min-w-[20px] h-[18px] sm:h-5 px-1 rounded-full bg-[#E51F2C] text-white text-[10px] font-extrabold flex items-center justify-center shadow"
           >
             {{ cart.wishlistIds.length }}
           </span>
@@ -149,14 +149,14 @@ const navLinks = [
 
         <RouterLink
           to="/keranjang"
-          class="relative inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-[#014530] hover:bg-[#012e20] text-white text-sm font-bold shadow-sm transition-colors"
+          class="relative inline-flex items-center gap-1.5 sm:gap-2 px-2.5 py-2 sm:px-3.5 sm:py-2.5 rounded-xl bg-[#014530] hover:bg-[#012e20] text-white text-xs sm:text-sm font-bold shadow-sm transition-colors"
           aria-label="Keranjang Belanja"
         >
           <ShoppingCart class="w-4 h-4" />
           <span class="hidden sm:inline">Keranjang</span>
           <span
             v-if="cart.totalCount > 0"
-            class="px-1.5 py-0.5 rounded-full bg-[#E51F2C] text-white text-[11px] font-extrabold leading-none"
+            class="px-1.5 py-0.5 rounded-full bg-[#E51F2C] text-white text-[10px] sm:text-[11px] font-extrabold leading-none"
           >
             {{ cart.totalCount }}
           </span>
@@ -165,11 +165,11 @@ const navLinks = [
         <button
           type="button"
           @click="mobileMenuOpen = !mobileMenuOpen"
-          class="lg:hidden p-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
+          class="lg:hidden p-2 sm:p-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer"
           aria-label="Buka Menu"
         >
-          <X v-if="mobileMenuOpen" class="w-5 h-5" />
-          <Menu v-else class="w-5 h-5" />
+          <X v-if="mobileMenuOpen" class="w-4 h-4 sm:w-5 sm:h-5" />
+          <Menu v-else class="w-4 h-4 sm:w-5 sm:h-5" />
         </button>
       </div>
     </div>

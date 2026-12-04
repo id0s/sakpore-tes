@@ -56,7 +56,7 @@ function handleToggleWishlist(e) {
   >
     <!-- Visual Preview Header -->
     <div
-      class="relative h-40 flex items-center justify-center overflow-hidden"
+      class="relative h-32 sm:h-40 flex items-center justify-center overflow-hidden"
       :class="
         product.badgeColor === '#E51F2C'
           ? 'bg-gradient-to-br from-rose-50 via-white to-amber-50'
@@ -71,7 +71,7 @@ function handleToggleWishlist(e) {
       />
       <span
         v-else
-        class="text-6xl select-none group-hover:scale-110 transition-transform duration-300"
+        class="text-5xl sm:text-6xl select-none group-hover:scale-110 transition-transform duration-300"
         role="img"
         :aria-label="product.name"
       >
@@ -121,7 +121,7 @@ function handleToggleWishlist(e) {
     </div>
 
     <!-- Content -->
-    <div class="p-3.5 sm:p-4 flex-1 flex flex-col justify-between gap-3">
+    <div class="p-3 sm:p-4 flex-1 flex flex-col justify-between gap-2.5 sm:gap-3">
       <div class="space-y-1.5">
         <div class="flex items-center justify-between gap-2 text-[10px] font-bold uppercase tracking-wider">
           <span class="text-[#014530]">{{ product.categoryLabel }}</span>

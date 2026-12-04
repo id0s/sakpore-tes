@@ -522,7 +522,7 @@ function submitCouponForm() {
     </div>
 
     <!-- Navigation Tabs -->
-    <div class="flex flex-wrap gap-2 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
+    <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 p-1.5 rounded-2xl bg-white border border-slate-200 shadow-sm">
       <button
         type="button"
         @click="activeTab = 'products'"

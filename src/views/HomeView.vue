@@ -103,11 +103,11 @@ const adminWaUrl = computed(
 </script>
 
 <template>
-  <div class="space-y-12">
+  <div class="space-y-8 sm:space-y-12">
     <!-- Hero Carousel -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 pt-6">
+    <section class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 sm:pt-6">
       <div
-        class="relative rounded-3xl overflow-hidden shadow-xl border border-slate-200/70 select-none touch-pan-y cursor-grab active:cursor-grabbing"
+        class="relative rounded-2xl sm:rounded-3xl overflow-hidden shadow-xl border border-slate-200/70 select-none touch-pan-y cursor-grab active:cursor-grabbing"
         @mouseenter="isPaused = true"
         @mouseleave="
           isPaused = false;
@@ -129,39 +129,57 @@ const adminWaUrl = computed(
           <div
             v-for="banner in HERO_BANNERS"
             :key="banner.id"
-            class="w-full shrink-0 relative px-6 py-10 sm:px-12 sm:py-14 lg:py-16 text-white overflow-hidden min-h-[340px] sm:min-h-[380px] flex items-center"
+            class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[380px] md:px-12 md:py-14 lg:py-16"
             :class="
               banner.accent === 'red'
                 ? 'bg-[#8f111a]'
                 : 'bg-[#012e20]'
             "
           >
-            <!-- Background Illustration -->
+            <!-- Mobile Top Visual Banner (Clean separation, never clashes behind text) -->
+            <div v-if="banner.image" class="relative h-44 sm:h-52 w-full md:hidden overflow-hidden">
+              <img
+                :src="banner.image"
+                :alt="banner.badge"
+                draggable="false"
+                class="w-full h-full object-cover object-right pointer-events-none select-none"
+              />
+              <div
+                class="absolute inset-0 pointer-events-none"
+                :class="
+                  banner.accent === 'red'
+                    ? 'bg-gradient-to-t from-[#8f111a] via-[#8f111a]/25 to-transparent'
+                    : 'bg-gradient-to-t from-[#012e20] via-[#012e20]/25 to-transparent'
+                "
+              />
+            </div>
+
+            <!-- Desktop Full-Bleed Background Illustration -->
             <img
               v-if="banner.image"
               :src="banner.image"
               :alt="banner.badge"
               draggable="false"
-              class="absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
+              class="hidden md:block absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
             />
 
-            <!-- Editorial Scrim for Crisp Text Contrast -->
+            <!-- Desktop Editorial Scrim -->
             <div
-              class="absolute inset-0 pointer-events-none"
+              class="hidden md:block absolute inset-0 pointer-events-none"
               :class="
                 banner.accent === 'red'
-                  ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/82 sm:via-[#b91520]/70 to-[#014530]/20'
-                  : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/82 sm:via-[#014530]/72 to-[#014530]/15'
+                  ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
+                  : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
               "
             />
 
-            <div class="relative z-10 max-w-xl space-y-4">
-              <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[11px] font-bold tracking-[0.06em] uppercase shadow-xs">
-                <Sparkles class="w-3.5 h-3.5 text-amber-300 shrink-0" />
+            <div class="relative z-10 max-w-xl px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
+              <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase shadow-xs">
+                <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
                 {{ banner.badge }}
               </span>
 
-              <h1 class="font-display text-3xl sm:text-4xl lg:text-[46px] font-bold leading-[1.12] tracking-[-0.02em] text-balance drop-shadow-sm">
+              <h1 class="font-display text-2xl sm:text-4xl lg:text-[46px] font-bold leading-[1.15] tracking-[-0.02em] text-balance drop-shadow-sm">
                 <span>{{ banner.titlePrefix }}</span>
                 <span
                   class="text-amber-300 underline decoration-[#E51F2C]/90 decoration-4 underline-offset-4"
@@ -170,12 +188,12 @@ const adminWaUrl = computed(
                 <span v-else class="text-amber-200">{{ banner.titleHighlight }}</span>
               </h1>
 
-              <p class="text-sm sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
+              <p class="text-xs sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
                 {{ banner.subtitle }}
               </p>
 
-              <!-- Micro Highlight Pills -->
-              <div v-if="banner.highlights?.length" class="flex flex-wrap gap-2">
+              <!-- Micro Highlight Pills (Desktop/Tablet) -->
+              <div v-if="banner.highlights?.length" class="hidden sm:flex flex-wrap gap-2">
                 <span
                   v-for="tag in banner.highlights"
                   :key="tag"
@@ -185,17 +203,17 @@ const adminWaUrl = computed(
                 </span>
               </div>
 
-              <div class="pt-1.5 flex flex-wrap items-center gap-3 pb-5 sm:pb-2">
+              <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
                 <RouterLink
                   :to="banner.ctaTo"
-                  class="inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-sm font-extrabold shadow-lg transition-transform active:scale-95"
+                  class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-xs sm:text-sm font-extrabold shadow-lg transition-transform active:scale-95"
                 >
                   {{ banner.ctaLabel }}
                   <ArrowRight class="w-4 h-4" />
                 </RouterLink>
                 <RouterLink
                   to="/lacak"
-                  class="inline-flex items-center gap-2 px-4 py-3 rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-sm font-bold transition-colors"
+                  class="inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-xs sm:text-sm font-bold transition-colors"
                 >
                   Lacak Pesanan
                 </RouterLink>
@@ -205,7 +223,7 @@ const adminWaUrl = computed(
         </div>
 
         <!-- Dots + Slide Indicator -->
-        <div class="absolute bottom-3.5 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 px-3 py-1.5 rounded-full bg-black/20 backdrop-blur-xs">
+        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 z-20 px-3 py-1.5 rounded-full bg-black/25 backdrop-blur-xs">
           <button
             v-for="(banner, idx) in HERO_BANNERS"
             :key="banner.id"
@@ -219,25 +237,25 @@ const adminWaUrl = computed(
       </div>
 
       <!-- Quick Category Strip -->
-      <div class="mt-6 flex items-center gap-2.5 overflow-x-auto pb-2">
+      <div class="mt-4 sm:mt-6 flex items-center gap-2 sm:gap-2.5 overflow-x-auto pb-2">
         <RouterLink
           v-for="cat in CATEGORIES"
           :key="cat.id"
           :to="cat.id === 'all' ? '/katalog' : `/katalog?category=${cat.id}`"
-          class="shrink-0 px-4 py-2 rounded-full border border-slate-200 bg-white hover:border-[#014530] hover:bg-emerald-50/70 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#014530] transition-colors"
+          class="shrink-0 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-slate-200 bg-white hover:border-[#014530] hover:bg-emerald-50/70 text-xs sm:text-sm font-bold text-slate-700 hover:text-[#014530] transition-colors"
         >
           {{ cat.name }}
         </RouterLink>
         <RouterLink
           to="/katalog?flash_sale=true"
-          class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-rose-200 bg-rose-50 hover:bg-[#E51F2C] text-[#E51F2C] hover:text-white text-xs sm:text-sm font-extrabold transition-colors"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-rose-200 bg-rose-50 hover:bg-[#E51F2C] text-[#E51F2C] hover:text-white text-xs sm:text-sm font-extrabold transition-colors"
         >
           <Flame class="w-3.5 h-3.5" />
           Flash Sale
         </RouterLink>
         <RouterLink
           to="/katalog?tab=mitra"
-          class="shrink-0 inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-[#014530] text-[#014530] hover:text-white text-xs sm:text-sm font-extrabold transition-colors"
+          class="shrink-0 inline-flex items-center gap-1.5 px-3.5 py-1.5 sm:px-4 sm:py-2 rounded-full border border-emerald-200 bg-emerald-50 hover:bg-[#014530] text-[#014530] hover:text-white text-xs sm:text-sm font-extrabold transition-colors"
         >
           <Store class="w-3.5 h-3.5" />
           Karya Siswa &amp; Mitra
@@ -246,13 +264,13 @@ const adminWaUrl = computed(
     </section>
 
     <!-- Flash Sale Section -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6">
-      <div class="rounded-3xl bg-white border border-rose-200/80 p-5 sm:p-7 shadow-sm space-y-6">
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex flex-wrap items-center gap-3">
-            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
-              <span class="p-2 rounded-xl bg-[#E51F2C] text-white">
-                <Flame class="w-5 h-5 fill-white" />
+    <section class="max-w-7xl mx-auto px-3 sm:px-6">
+      <div class="rounded-2xl sm:rounded-3xl bg-white border border-rose-200/80 p-3.5 sm:p-7 shadow-sm space-y-4 sm:space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900 flex items-center gap-2">
+              <span class="p-1.5 sm:p-2 rounded-xl bg-[#E51F2C] text-white">
+                <Flame class="w-4 h-4 sm:w-5 sm:h-5 fill-white" />
               </span>
               Flash Sale Sakpore
             </h2>
@@ -260,48 +278,48 @@ const adminWaUrl = computed(
           </div>
           <RouterLink
             to="/katalog?flash_sale=true"
-            class="inline-flex items-center gap-1 text-sm font-bold text-[#E51F2C] hover:underline"
+            class="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#E51F2C] hover:underline"
           >
             Lihat Semua Promo
             <ArrowRight class="w-4 h-4" />
           </RouterLink>
         </div>
 
-        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="grid grid-cols-1 min-[390px]:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           <ProductCard v-for="p in flashSaleProducts" :key="p.id" :product="p" />
         </div>
       </div>
     </section>
 
     <!-- Featured Products -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 space-y-5">
+    <section class="max-w-7xl mx-auto px-3 sm:px-6 space-y-4 sm:space-y-5">
       <div class="flex items-end justify-between gap-3">
         <div>
-          <span class="text-xs font-extrabold uppercase tracking-wider text-[#E51F2C]">Pilihan Khusus</span>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Produk Unggulan Hari Ini</h2>
+          <span class="text-[11px] sm:text-xs font-extrabold uppercase tracking-wider text-[#E51F2C]">Pilihan Khusus</span>
+          <h2 class="text-lg sm:text-2xl font-extrabold text-slate-900">Produk Unggulan Hari Ini</h2>
         </div>
         <RouterLink
           to="/katalog"
-          class="inline-flex items-center gap-1 text-sm font-bold text-[#014530] hover:underline"
+          class="inline-flex items-center gap-1 text-xs sm:text-sm font-bold text-[#014530] hover:underline shrink-0"
         >
           Lihat Katalog
           <ArrowRight class="w-4 h-4" />
         </RouterLink>
       </div>
 
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+      <div class="grid grid-cols-1 min-[390px]:grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
         <ProductCard v-for="p in featuredProducts" :key="p.id" :product="p" />
       </div>
     </section>
 
     <!-- Main Store vs Mitra Showcase -->
-    <section class="max-w-7xl mx-auto px-4 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-8">
+    <section class="max-w-7xl mx-auto px-3 sm:px-6 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
       <!-- Swalayan Utama -->
-      <div class="space-y-4">
+      <div class="space-y-3.5 sm:space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-[#014530]">Swalayan Sakpore</span>
-            <h2 class="text-xl font-extrabold text-slate-900">Produk Utama Toko</h2>
+            <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#014530]">Swalayan Sakpore</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Produk Utama Toko</h2>
           </div>
           <RouterLink
             to="/katalog?tab=utama"
@@ -310,17 +328,17 @@ const adminWaUrl = computed(
             Selengkapnya <ArrowRight class="w-3.5 h-3.5" />
           </RouterLink>
         </div>
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 min-[390px]:grid-cols-2 gap-3 sm:gap-4">
           <ProductCard v-for="p in mainStoreProducts" :key="p.id" :product="p" />
         </div>
       </div>
 
       <!-- Mitra & Karya Siswa -->
-      <div class="space-y-4">
+      <div class="space-y-3.5 sm:space-y-4">
         <div class="flex items-center justify-between">
           <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-[#E51F2C]">Teaching Factory &amp; UMKM</span>
-            <h2 class="text-xl font-extrabold text-slate-900">Karya Siswa &amp; Mitra Lokal</h2>
+            <span class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-[#E51F2C]">Teaching Factory &amp; UMKM</span>
+            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">Karya Siswa &amp; Mitra Lokal</h2>
           </div>
           <RouterLink
             to="/katalog?tab=mitra"
@@ -329,7 +347,7 @@ const adminWaUrl = computed(
             Selengkapnya <ArrowRight class="w-3.5 h-3.5" />
           </RouterLink>
         </div>
-        <div class="grid grid-cols-2 gap-4">
+        <div class="grid grid-cols-1 min-[390px]:grid-cols-2 gap-3 sm:gap-4">
           <ProductCard v-for="p in mitraProducts" :key="p.id" :product="p" />
         </div>
       </div>

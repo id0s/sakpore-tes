@@ -182,7 +182,7 @@ function resetFilters() {
     </div>
 
     <!-- Product Grid -->
-    <div v-if="filteredProducts.length > 0" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
+    <div v-if="filteredProducts.length > 0" class="grid grid-cols-1 min-[390px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
       <ProductCard v-for="p in filteredProducts" :key="p.id" :product="p" />
     </div>
 
