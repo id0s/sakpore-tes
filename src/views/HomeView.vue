@@ -287,7 +287,7 @@ const adminWaUrl = computed(
                   :alt="banner.badge"
                   draggable="false"
                   class="w-full h-full object-cover pointer-events-none select-none"
-                  :class="banner.textAlign === 'right' ? 'blur-[1px] scale-[1.02]' : 'object-right'"
+                  :class="banner.textAlign === 'right' ? '' : 'object-right'"
                   :style="banner.textAlign === 'right' ? { objectPosition: 'left 20%' } : undefined"
                 />
                 <div
@@ -307,7 +307,7 @@ const adminWaUrl = computed(
                 :alt="banner.badge"
                 draggable="false"
                 class="hidden md:block absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-                :class="banner.textAlign === 'right' ? 'blur-[1px] scale-[1.02]' : 'object-right'"
+                :class="banner.textAlign === 'right' ? '' : 'object-right'"
                 :style="banner.textAlign === 'right' ? { objectPosition: 'left 20%' } : undefined"
               />
 
@@ -359,17 +359,6 @@ const adminWaUrl = computed(
                 <p class="text-xs sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
                   {{ banner.subtitle }}
                 </p>
-
-                <!-- Micro Highlight Pills (Desktop/Tablet) -->
-                <div v-if="banner.highlights?.length" class="hidden sm:flex flex-wrap gap-2">
-                  <span
-                    v-for="tag in banner.highlights"
-                    :key="tag"
-                    class="px-3 py-1 rounded-lg bg-black/45 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
-                  >
-                    ✓ {{ tag }}
-                  </span>
-                </div>
 
                 <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <RouterLink
