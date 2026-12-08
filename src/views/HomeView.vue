@@ -305,7 +305,8 @@ const adminWaUrl = computed(
                 :src="banner.image"
                 :alt="banner.badge"
                 draggable="false"
-                class="hidden md:block absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
+                class="hidden md:block absolute h-full object-cover pointer-events-none select-none"
+                :class="banner.desktopImgClass || 'inset-0 w-full object-right'"
               />
 
               <!-- Desktop Editorial Scrim -->
@@ -314,7 +315,9 @@ const adminWaUrl = computed(
                 :class="
                   banner.accent === 'red'
                     ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
-                    : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
+                    : banner.desktopImgClass
+                      ? 'bg-gradient-to-r from-[#012e20] from-26% via-[#013f2b]/70 via-50% to-[#014530]/10'
+                      : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
                 "
               />
 
