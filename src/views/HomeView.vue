@@ -274,39 +274,41 @@ const adminWaUrl = computed(
             <div
               v-for="banner in HERO_BANNERS"
               :key="banner.id"
-              class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[380px] md:px-12 md:py-14 lg:py-16"
+              class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[420px] md:px-12 md:py-14 lg:py-16"
               :class="[
-                banner.accent === 'red' ? 'bg-[#8f111a]' : 'bg-[#012e20]',
+                banner.accent === 'red' ? 'bg-[#8f111a]' : 'bg-[#02241c]',
                 banner.textAlign === 'right' ? 'md:justify-end' : '',
               ]"
             >
               <!-- Mobile Top Visual Banner -->
-              <div v-if="banner.image" class="relative h-44 sm:h-52 w-full md:hidden overflow-hidden">
+              <div v-if="banner.image" class="relative h-48 sm:h-56 w-full md:hidden overflow-hidden">
                 <img
                   :src="banner.image"
                   :alt="banner.badge"
                   draggable="false"
                   class="w-full h-full object-cover pointer-events-none select-none"
-                  :class="banner.textAlign === 'right' ? 'object-left' : 'object-right'"
+                  :class="banner.textAlign === 'right' ? 'blur-[1px] scale-[1.02]' : 'object-right'"
+                  :style="banner.textAlign === 'right' ? { objectPosition: 'left 20%' } : undefined"
                 />
                 <div
                   class="absolute inset-0 pointer-events-none"
                   :class="
                     banner.accent === 'red'
-                      ? 'bg-gradient-to-t from-[#8f111a] via-[#8f111a]/25 to-transparent'
-                      : 'bg-gradient-to-t from-[#012e20] via-[#012e20]/25 to-transparent'
+                      ? 'bg-gradient-to-t from-[#8f111a] via-[#8f111a]/30 to-transparent'
+                      : 'bg-gradient-to-t from-[#02241c] via-[#02241c]/35 to-transparent'
                   "
                 />
               </div>
 
-              <!-- Desktop Full-Bleed Background Illustration -->
+              <!-- Desktop Full-Bleed Background Photo -->
               <img
                 v-if="banner.image"
                 :src="banner.image"
                 :alt="banner.badge"
                 draggable="false"
                 class="hidden md:block absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-                :class="banner.textAlign === 'right' ? 'object-left-top' : 'object-right'"
+                :class="banner.textAlign === 'right' ? 'blur-[1px] scale-[1.02]' : 'object-right'"
+                :style="banner.textAlign === 'right' ? { objectPosition: 'left 20%' } : undefined"
               />
 
               <!-- Desktop Editorial Scrim -->
@@ -316,14 +318,29 @@ const adminWaUrl = computed(
                   banner.accent === 'red'
                     ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
                     : banner.textAlign === 'right'
-                      ? 'bg-gradient-to-l from-[#041c15]/96 from-24% via-[#06241b]/78 via-50% to-transparent'
+                      ? ''
                       : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
+                "
+                :style="
+                  banner.textAlign === 'right'
+                    ? {
+                        background:
+                          'linear-gradient(to right, rgba(2, 36, 28, 0.10) 0%, rgba(2, 36, 28, 0.55) 48%, rgba(2, 36, 28, 0.85) 100%)',
+                      }
+                    : undefined
                 "
               />
 
+              <!-- Subtle Edge Vignette (Slide 1 / Right-Aligned Hero) -->
               <div
-                class="relative z-10 max-w-xl px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4"
-                :class="banner.textAlign === 'right' ? 'md:max-w-[480px] lg:max-w-[500px] md:mr-2 lg:mr-6' : ''"
+                v-if="banner.textAlign === 'right'"
+                class="hidden md:block absolute inset-0 pointer-events-none"
+                style="background: radial-gradient(ellipse at center, transparent 58%, rgba(2, 24, 18, 0.42) 100%)"
+              />
+
+              <div
+                class="relative z-10 px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4 text-left"
+                :class="banner.textAlign === 'right' ? 'md:w-1/2 md:max-w-[50%]' : 'max-w-xl'"
               >
                 <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase shadow-xs">
                   <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
