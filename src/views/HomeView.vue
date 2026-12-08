@@ -306,7 +306,7 @@ const adminWaUrl = computed(
                 :alt="banner.badge"
                 draggable="false"
                 class="hidden md:block absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-                :class="banner.textAlign === 'right' ? 'object-left' : 'object-right'"
+                :class="banner.textAlign === 'right' ? 'object-left-top' : 'object-right'"
               />
 
               <!-- Desktop Editorial Scrim -->
@@ -316,12 +316,15 @@ const adminWaUrl = computed(
                   banner.accent === 'red'
                     ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
                     : banner.textAlign === 'right'
-                      ? 'bg-gradient-to-l from-[#012419]/96 from-20% via-[#013b29]/78 via-50% to-[#012e20]/10'
+                      ? 'bg-gradient-to-l from-[#041c15]/96 from-24% via-[#06241b]/78 via-50% to-transparent'
                       : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
                 "
               />
 
-              <div class="relative z-10 max-w-xl px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
+              <div
+                class="relative z-10 max-w-xl px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4"
+                :class="banner.textAlign === 'right' ? 'md:max-w-[480px] lg:max-w-[500px] md:mr-2 lg:mr-6' : ''"
+              >
                 <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase shadow-xs">
                   <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
                   {{ banner.badge }}
@@ -345,7 +348,7 @@ const adminWaUrl = computed(
                   <span
                     v-for="tag in banner.highlights"
                     :key="tag"
-                    class="px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
+                    class="px-3 py-1 rounded-lg bg-black/45 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
                   >
                     ✓ {{ tag }}
                   </span>
@@ -354,14 +357,14 @@ const adminWaUrl = computed(
                 <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <RouterLink
                     :to="banner.ctaTo"
-                    class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl sm:rounded-2xl bg-white text-[#014530] hover:bg-amber-50 text-xs sm:text-sm font-extrabold shadow-lg transition-transform active:scale-95"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-white text-[#014530] hover:bg-amber-50 text-xs sm:text-sm font-extrabold shadow-lg transition-transform active:scale-95"
                   >
                     {{ banner.ctaLabel }}
                     <ArrowRight class="w-4 h-4" />
                   </RouterLink>
                   <RouterLink
                     to="/lacak"
-                    class="inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-xs sm:text-sm font-bold transition-colors"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 sm:px-5 sm:py-3 rounded-full bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-xs sm:text-sm font-bold transition-colors"
                   >
                     Lacak Pesanan
                   </RouterLink>
