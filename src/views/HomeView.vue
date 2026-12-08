@@ -299,10 +299,11 @@ const adminWaUrl = computed(
                 />
               </div>
 
-              <!-- Desktop Right-Aligned Photo (Flush Right, Clean & Unobstructed, No Card or Fade Overlay) -->
+              <!-- Desktop Right-Aligned Photo (Pure CSS Mask Soft Left Feather, Zero Color Grading) -->
               <div
                 v-if="banner.image"
-                class="hidden md:block absolute top-0 bottom-0 right-0 w-[52%] lg:w-[54%] overflow-hidden pointer-events-none select-none"
+                class="hidden md:block absolute top-0 bottom-0 right-0 w-[56%] lg:w-[58%] overflow-hidden pointer-events-none select-none"
+                style="-webkit-mask-image: linear-gradient(to right, transparent 0%, black 15%, black 100%); mask-image: linear-gradient(to right, transparent 0%, black 15%, black 100%);"
               >
                 <img
                   :src="banner.image"
@@ -313,7 +314,7 @@ const adminWaUrl = computed(
               </div>
 
               <!-- Left Column: Editorial Copy & CTAs -->
-              <div class="relative z-10 md:max-w-[46%] lg:max-w-[44%] px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
+              <div class="relative z-10 md:max-w-[46%] lg:max-w-[45%] px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
                 <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase">
                   <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
                   {{ banner.badge }}
