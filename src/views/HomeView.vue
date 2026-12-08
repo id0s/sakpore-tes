@@ -275,11 +275,10 @@ const adminWaUrl = computed(
               v-for="banner in HERO_BANNERS"
               :key="banner.id"
               class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[380px] md:px-12 md:py-14 lg:py-16"
-              :class="
-                banner.accent === 'red'
-                  ? 'bg-[#8f111a]'
-                  : 'bg-[#012e20]'
-              "
+              :class="[
+                banner.accent === 'red' ? 'bg-[#8f111a]' : 'bg-[#012e20]',
+                banner.textAlign === 'right' ? 'md:justify-end' : '',
+              ]"
             >
               <!-- Mobile Top Visual Banner -->
               <div v-if="banner.image" class="relative h-44 sm:h-52 w-full md:hidden overflow-hidden">
@@ -287,7 +286,8 @@ const adminWaUrl = computed(
                   :src="banner.image"
                   :alt="banner.badge"
                   draggable="false"
-                  class="w-full h-full object-cover object-right pointer-events-none select-none"
+                  class="w-full h-full object-cover pointer-events-none select-none"
+                  :class="banner.textAlign === 'right' ? 'object-left' : 'object-right'"
                 />
                 <div
                   class="absolute inset-0 pointer-events-none"
@@ -305,8 +305,8 @@ const adminWaUrl = computed(
                 :src="banner.image"
                 :alt="banner.badge"
                 draggable="false"
-                class="hidden md:block absolute h-full object-cover pointer-events-none select-none"
-                :class="banner.desktopImgClass || 'inset-0 w-full object-right'"
+                class="hidden md:block absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+                :class="banner.textAlign === 'right' ? 'object-left' : 'object-right'"
               />
 
               <!-- Desktop Editorial Scrim -->
@@ -315,8 +315,8 @@ const adminWaUrl = computed(
                 :class="
                   banner.accent === 'red'
                     ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
-                    : banner.desktopImgClass
-                      ? 'bg-gradient-to-r from-[#012e20] from-26% via-[#013f2b]/70 via-50% to-[#014530]/10'
+                    : banner.textAlign === 'right'
+                      ? 'bg-gradient-to-l from-[#012419]/96 from-20% via-[#013b29]/78 via-50% to-[#012e20]/10'
                       : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
                 "
               />

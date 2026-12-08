@@ -52,7 +52,7 @@ export const HERO_BANNERS = [
   {
     id: 'banner-1',
     image: '/banners/hero-sakpore-front.webp',
-    desktopImgClass: 'inset-y-0 right-0 md:w-[74%] lg:w-[72%] object-left',
+    textAlign: 'right',
     badge: 'Teaching Factory • SMKN 2 Pekalongan',
     titlePrefix: 'Belanja Praktis di ',
     titleHighlight: 'Swalayan Sakpore.',
