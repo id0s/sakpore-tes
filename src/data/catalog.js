@@ -51,7 +51,7 @@ export const SCHOOL_ROOMS = [
 export const HERO_BANNERS = [
   {
     id: 'banner-1',
-    image: '/banners/hero-smkn2.webp',
+    image: '/banners/hero-sakpore-front.webp',
     badge: 'Teaching Factory • SMKN 2 Pekalongan',
     titlePrefix: 'Belanja Praktis di ',
     titleHighlight: 'Swalayan Sakpore.',
@@ -77,7 +77,7 @@ export const HERO_BANNERS = [
   },
   {
     id: 'banner-3',
-    image: '/banners/hero-mitra.webp',
+    image: '/banners/hero-smkn2.webp',
     badge: 'Sinergi Karya Siswa & UMKM Pekalongan',
     titlePrefix: 'Bangga Produk ',
     titleHighlight: 'Kreatif Lokal.',
