@@ -96,6 +96,9 @@ function fetchSettingsFormatted(PDO $pdo): array
             'courierFeePekalongan' => (int) $s['courier_fee_pekalongan'],
             'freeDeliveryInSchool' => 0,
         ],
+        'heroBanners' => !empty($s['hero_banners_json'])
+            ? (json_decode($s['hero_banners_json'], true) ?: null)
+            : null,
     ];
 }
 
@@ -503,6 +506,75 @@ if ($method === 'PUT' && $route === '/admin/settings') {
     ]);
 
     jsonResponse(['ok' => true, 'settings' => fetchSettingsFormatted($pdo)]);
+}
+
+if ($method === 'PUT' && $route === '/admin/hero') {
+    requireAdmin($pdo);
+    $b = readJsonBody();
+    $rawBanners = $b['banners'] ?? null;
+
+    if ($rawBanners === null) {
+        $pdo->exec('UPDATE store_settings SET hero_banners_json = NULL WHERE id = 1');
+        jsonResponse(['ok' => true, 'heroBanners' => null, 'settings' => fetchSettingsFormatted($pdo)]);
+    }
+
+    if (!is_array($rawBanners) || count($rawBanners) < 1 || count($rawBanners) > 6) {
+        jsonResponse(['ok' => false, 'message' => 'Minimal 1 dan maksimal 6 slide Hero Banner.'], 422);
+    }
+
+    $cleanBanners = [];
+    foreach ($rawBanners as $idx => $item) {
+        if (!is_array($item)) {
+            continue;
+        }
+        $imgRaw = trim((string) ($item['image'] ?? ''));
+        $imgSaved = $imgRaw !== '' ? persistImageIfDataUrl($imgRaw, 'hero') : '/banners/hero-sakpore-front.webp';
+        $highlights = [];
+        if (is_array($item['highlights'] ?? null)) {
+            foreach ($item['highlights'] as $h) {
+                $t = cleanText($h);
+                if ($t !== '') {
+                    $highlights[] = substr($t, 0, 40);
+                }
+            }
+        }
+        $ctaTo = trim((string) ($item['ctaTo'] ?? '/katalog'));
+        if ($ctaTo === '' || $ctaTo[0] !== '/') {
+            $ctaTo = '/katalog';
+        }
+        $cleanBanners[] = [
+            'id' => preg_replace('/[^a-zA-Z0-9_-]/', '', (string) ($item['id'] ?? ('banner-' . ($idx + 1)))) ?: ('banner-' . ($idx + 1)),
+            'image' => $imgSaved,
+            'badge' => substr(cleanText($item['badge'] ?? 'SAKPORE • SMKN 2 Pekalongan'), 0, 80),
+            'titlePrefix' => substr(cleanText($item['titlePrefix'] ?? ''), 0, 80),
+            'titleHighlight' => substr(cleanText($item['titleHighlight'] ?? 'Swalayan Sakpore.'), 0, 80),
+            'subtitle' => substr(cleanText($item['subtitle'] ?? ''), 0, 260),
+            'highlights' => array_slice($highlights, 0, 3),
+            'showHighlights' => !empty($item['showHighlights']),
+            'ctaLabel' => substr(cleanText($item['ctaLabel'] ?? 'Jelajahi Katalog'), 0, 40),
+            'ctaTo' => substr($ctaTo, 0, 120),
+            'accent' => ($item['accent'] ?? 'green') === 'red' ? 'red' : 'green',
+            'textAlign' => ($item['textAlign'] ?? 'left') === 'right' ? 'right' : 'left',
+            'posX' => max(0, min(100, (int) ($item['posX'] ?? 50))),
+            'posY' => max(0, min(100, (int) ($item['posY'] ?? 50))),
+            'overlayOpacity' => max(0, min(95, (int) ($item['overlayOpacity'] ?? 85))),
+            'blurPx' => max(0, min(6, round((float) ($item['blurPx'] ?? 0), 1))),
+            'showVignette' => !empty($item['showVignette']),
+        ];
+    }
+
+    if (count($cleanBanners) === 0) {
+        jsonResponse(['ok' => false, 'message' => 'Data slide Hero tidak valid.'], 422);
+    }
+
+    $pdo->prepare('UPDATE store_settings SET hero_banners_json = ? WHERE id = 1')
+        ->execute([json_encode($cleanBanners, JSON_UNESCAPED_UNICODE)]);
+
+    jsonResponse([
+        'ok' => true,
+        'heroBanners' => $cleanBanners,
+        'settings' => fetchSettingsFormatted($pdo),
+    ]);
 }
 
 if ($method === 'POST' && $route === '/admin/coupons') {

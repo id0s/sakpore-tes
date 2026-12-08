@@ -1,6 +1,6 @@
 import { defineStore } from 'pinia'
 import { computed, ref, watch } from 'vue'
-import { CATEGORIES, COUPONS, PRODUCTS, STORE_CONFIG } from '@/data/catalog'
+import { CATEGORIES, COUPONS, HERO_BANNERS, PRODUCTS, STORE_CONFIG } from '@/data/catalog'
 import { apiRequest, isApiEnabled } from '@/utils/api'
 import { DEFAULT_STATIC_QRIS, parseAndValidateQris } from '@/utils/qris'
 import {
@@ -124,6 +124,11 @@ export const useCatalogStore = defineStore('catalog', () => {
   )
 
   const activeCoupons = computed(() => coupons.value.filter((c) => c.active))
+  const heroBanners = computed(() => {
+    const custom = settings.value?.heroBanners
+    if (Array.isArray(custom) && custom.length > 0) return custom
+    return HERO_BANNERS
+  })
 
   async function initFromServer() {
     if (!isApiEnabled()) {
@@ -380,6 +385,48 @@ export const useCatalogStore = defineStore('catalog', () => {
     coupons.value = coupons.value.filter((x) => x.code !== code)
   }
 
+  async function saveHeroBanners(banners) {
+    if (!Array.isArray(banners) || banners.length === 0) {
+      return { ok: false, message: 'Minimal harus ada 1 slide Hero Banner.' }
+    }
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest('/admin/hero', {
+          method: 'PUT',
+          body: { banners },
+        })
+        if (res?.settings) {
+          settings.value = res.settings
+        } else if (Array.isArray(res?.heroBanners)) {
+          settings.value = { ...settings.value, heroBanners: res.heroBanners }
+        }
+        return { ok: true, message: 'Hero Banner berhasil disimpan ke database.' }
+      } catch (err) {
+        return { ok: false, message: err.message || 'Gagal menyimpan Hero Banner.' }
+      }
+    }
+    settings.value = { ...settings.value, heroBanners: cloneDeep(banners) }
+    return { ok: true, message: 'Hero Banner berhasil disimpan.' }
+  }
+
+  async function resetHeroBanners() {
+    if (isApiEnabled()) {
+      try {
+        const res = await apiRequest('/admin/hero', {
+          method: 'PUT',
+          body: { banners: null },
+        })
+        if (res?.settings) settings.value = res.settings
+        else settings.value = { ...settings.value, heroBanners: null }
+        return { ok: true, message: 'Hero Banner dikembalikan ke pengaturan default.' }
+      } catch (err) {
+        return { ok: false, message: err.message || 'Gagal mereset Hero Banner.' }
+      }
+    }
+    settings.value = { ...settings.value, heroBanners: null }
+    return { ok: true, message: 'Hero Banner dikembalikan ke pengaturan default.' }
+  }
+
   async function resetCatalogToDefault() {
     if (isApiEnabled()) {
       const res = await apiRequest('/admin/reset', { method: 'POST' })
@@ -398,6 +445,7 @@ export const useCatalogStore = defineStore('catalog', () => {
     settings,
     coupons,
     activeCoupons,
+    heroBanners,
     dbConnected,
     isLoaded,
     initFromServer,
@@ -405,6 +453,8 @@ export const useCatalogStore = defineStore('catalog', () => {
     quickUpdateProduct,
     deleteProduct,
     savePaymentSettings,
+    saveHeroBanners,
+    resetHeroBanners,
     saveCoupon,
     toggleCouponActive,
     deleteCoupon,

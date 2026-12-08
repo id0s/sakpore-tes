@@ -20,6 +20,7 @@ import FlashSaleTimer from '@/components/FlashSaleTimer.vue'
 
 const catalogStore = useCatalogStore()
 const uiTheme = useUiThemeStore()
+const heroBanners = computed(() => catalogStore.heroBanners || HERO_BANNERS)
 const currentSlide = ref(0)
 const isPaused = ref(false)
 const isDragging = ref(false)
@@ -32,8 +33,9 @@ const AUTO_SLIDE_MS = 4500
 function startAutoSlide() {
   stopAutoSlide()
   slideTimer = setInterval(() => {
-    if (!isPaused.value && !isDragging.value) {
-      currentSlide.value = (currentSlide.value + 1) % HERO_BANNERS.length
+    const total = heroBanners.value.length || 1
+    if (!isPaused.value && !isDragging.value && total > 1) {
+      currentSlide.value = (currentSlide.value + 1) % total
     }
   }, AUTO_SLIDE_MS)
 }
@@ -46,9 +48,31 @@ function stopAutoSlide() {
 }
 
 function goToSlide(idx) {
-  const total = HERO_BANNERS.length
+  const total = heroBanners.value.length || 1
   currentSlide.value = ((idx % total) + total) % total
   startAutoSlide()
+}
+
+function buildDesktopScrimStyle(banner) {
+  const op = Math.max(0, Math.min(95, Number(banner.overlayOpacity ?? 85))) / 100
+  const mid = +(op * 0.65).toFixed(2)
+  const low = +(op * 0.12).toFixed(2)
+  const rgb = banner.accent === 'red' ? '127, 15, 23' : '2, 36, 28'
+  const dir = banner.textAlign === 'right' ? 'to right' : 'to left'
+  return {
+    background: `linear-gradient(${dir}, rgba(${rgb}, ${low}) 0%, rgba(${rgb}, ${mid}) 48%, rgba(${rgb}, ${op}) 100%)`,
+  }
+}
+
+function buildImgStyle(banner) {
+  const x = banner.posX ?? (banner.textAlign === 'right' ? 0 : 100)
+  const y = banner.posY ?? (banner.textAlign === 'right' ? 20 : 50)
+  const blur = Number(banner.blurPx ?? 0)
+  return {
+    objectPosition: `${x}% ${y}%`,
+    filter: blur > 0 ? `blur(${blur}px)` : undefined,
+    transform: blur > 0 ? 'scale(1.03)' : undefined,
+  }
 }
 
 function nextSlide() {
@@ -272,7 +296,7 @@ const adminWaUrl = computed(
           <!-- CLASSIC SAKPORE SLIDE LAYOUT -->
           <template v-else>
             <div
-              v-for="banner in HERO_BANNERS"
+              v-for="banner in heroBanners"
               :key="banner.id"
               class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[420px] md:px-12 md:py-14 lg:py-16"
               :class="[
@@ -287,8 +311,7 @@ const adminWaUrl = computed(
                   :alt="banner.badge"
                   draggable="false"
                   class="w-full h-full object-cover pointer-events-none select-none"
-                  :class="banner.textAlign === 'right' ? '' : 'object-right'"
-                  :style="banner.textAlign === 'right' ? { objectPosition: 'left 20%' } : undefined"
+                  :style="buildImgStyle(banner)"
                 />
                 <div
                   class="absolute inset-0 pointer-events-none"
@@ -307,33 +330,18 @@ const adminWaUrl = computed(
                 :alt="banner.badge"
                 draggable="false"
                 class="hidden md:block absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
-                :class="banner.textAlign === 'right' ? '' : 'object-right'"
-                :style="banner.textAlign === 'right' ? { objectPosition: 'left 20%' } : undefined"
+                :style="buildImgStyle(banner)"
               />
 
               <!-- Desktop Editorial Scrim -->
               <div
                 class="hidden md:block absolute inset-0 pointer-events-none"
-                :class="
-                  banner.accent === 'red'
-                    ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
-                    : banner.textAlign === 'right'
-                      ? ''
-                      : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
-                "
-                :style="
-                  banner.textAlign === 'right'
-                    ? {
-                        background:
-                          'linear-gradient(to right, rgba(2, 36, 28, 0.10) 0%, rgba(2, 36, 28, 0.55) 48%, rgba(2, 36, 28, 0.85) 100%)',
-                      }
-                    : undefined
-                "
+                :style="buildDesktopScrimStyle(banner)"
               />
 
-              <!-- Subtle Edge Vignette (Slide 1 / Right-Aligned Hero) -->
+              <!-- Subtle Edge Vignette -->
               <div
-                v-if="banner.textAlign === 'right'"
+                v-if="banner.showVignette"
                 class="hidden md:block absolute inset-0 pointer-events-none"
                 style="background: radial-gradient(ellipse at center, transparent 58%, rgba(2, 24, 18, 0.42) 100%)"
               />
@@ -359,6 +367,17 @@ const adminWaUrl = computed(
                 <p class="text-xs sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
                   {{ banner.subtitle }}
                 </p>
+
+                <!-- Optional Highlight Chips (controlled from Admin Panel) -->
+                <div v-if="banner.showHighlights && banner.highlights?.length" class="hidden sm:flex flex-wrap gap-2">
+                  <span
+                    v-for="tag in banner.highlights"
+                    :key="tag"
+                    class="px-3 py-1 rounded-lg bg-black/45 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
+                  >
+                    ✓ {{ tag }}
+                  </span>
+                </div>
 
                 <div class="pt-1 flex flex-wrap items-center gap-2.5 sm:gap-3">
                   <RouterLink
@@ -386,7 +405,7 @@ const adminWaUrl = computed(
           :class="uiTheme.isClassic ? 'bg-black/25' : 'bg-zinc-900/10 border border-zinc-200/80'"
         >
           <button
-            v-for="(banner, idx) in HERO_BANNERS"
+            v-for="(banner, idx) in heroBanners"
             :key="banner.id"
             type="button"
             @click.stop="goToSlide(idx)"

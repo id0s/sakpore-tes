@@ -23,6 +23,11 @@ import {
   X,
   LogOut,
   KeyRound,
+  Image as ImageIcon,
+  Sparkles,
+  ArrowRight,
+  ChevronUp,
+  ChevronDown,
 } from 'lucide-vue-next'
 import { CATEGORIES } from '@/data/catalog'
 import { useAuthStore } from '@/stores/auth'
@@ -50,6 +55,7 @@ onMounted(async () => {
   await catalogStore.initFromServer()
   await ordersStore.fetchAllAdminOrders()
   syncPaymentFormFromStore()
+  syncHeroDraftsFromStore()
 })
 
 // ==========================================
@@ -517,6 +523,183 @@ async function submitCouponForm() {
     active: true,
   })
 }
+
+// ==========================================
+// 5. HERO & BANNER CUSTOMIZATION TAB STATE
+// ==========================================
+const HERO_IMAGE_PRESETS = [
+  { label: 'Depan Sakpore Senja', url: '/banners/hero-sakpore-front.webp' },
+  { label: 'Gedung SMKN 2 HD', url: '/banners/hero-smkn2.webp' },
+  { label: 'Ilustrasi Flash Sale', url: '/banners/hero-flashsale.webp' },
+  { label: 'Ilustrasi UMKM Mitra', url: '/banners/hero-mitra.webp' },
+]
+
+const heroDrafts = ref([])
+const selectedHeroIdx = ref(0)
+const isSavingHero = ref(false)
+
+function normalizeHeroDraft(b, idx = 0) {
+  return {
+    id: b.id || `banner-${idx + 1}`,
+    image: b.image || '/banners/hero-sakpore-front.webp',
+    badge: b.badge || 'Teaching Factory • SMKN 2 Pekalongan',
+    titlePrefix: b.titlePrefix ?? '',
+    titleHighlight: b.titleHighlight || 'Swalayan Sakpore.',
+    subtitle: b.subtitle || '',
+    highlights: Array.isArray(b.highlights) ? [...b.highlights] : [],
+    showHighlights: Boolean(b.showHighlights),
+    ctaLabel: b.ctaLabel || 'Jelajahi Katalog',
+    ctaTo: b.ctaTo || '/katalog',
+    accent: b.accent === 'red' ? 'red' : 'green',
+    textAlign: b.textAlign === 'right' ? 'right' : 'left',
+    posX: Number.isFinite(Number(b.posX)) ? Number(b.posX) : b.textAlign === 'right' ? 0 : 100,
+    posY: Number.isFinite(Number(b.posY)) ? Number(b.posY) : b.textAlign === 'right' ? 20 : 50,
+    overlayOpacity: Number.isFinite(Number(b.overlayOpacity)) ? Number(b.overlayOpacity) : 85,
+    blurPx: Number.isFinite(Number(b.blurPx)) ? Number(b.blurPx) : 0,
+    showVignette: Boolean(b.showVignette),
+  }
+}
+
+function syncHeroDraftsFromStore() {
+  const list = catalogStore.heroBanners || []
+  heroDrafts.value = list.map((b, i) => normalizeHeroDraft(b, i))
+  if (selectedHeroIdx.value >= heroDrafts.value.length) {
+    selectedHeroIdx.value = Math.max(0, heroDrafts.value.length - 1)
+  }
+}
+
+syncHeroDraftsFromStore()
+
+const activeHero = computed(() => heroDrafts.value[selectedHeroIdx.value] || heroDrafts.value[0] || null)
+
+const activeHeroPreviewImgStyle = computed(() => {
+  const b = activeHero.value
+  if (!b) return {}
+  const blur = Number(b.blurPx ?? 0)
+  return {
+    objectPosition: `${b.posX ?? 50}% ${b.posY ?? 50}%`,
+    filter: blur > 0 ? `blur(${blur}px)` : undefined,
+    transform: blur > 0 ? 'scale(1.03)' : undefined,
+  }
+})
+
+const activeHeroPreviewScrimStyle = computed(() => {
+  const b = activeHero.value
+  if (!b) return {}
+  const op = Math.max(0, Math.min(95, Number(b.overlayOpacity ?? 85))) / 100
+  const mid = +(op * 0.65).toFixed(2)
+  const low = +(op * 0.12).toFixed(2)
+  const rgb = b.accent === 'red' ? '127, 15, 23' : '2, 36, 28'
+  const dir = b.textAlign === 'right' ? 'to right' : 'to left'
+  return {
+    background: `linear-gradient(${dir}, rgba(${rgb}, ${low}) 0%, rgba(${rgb}, ${mid}) 48%, rgba(${rgb}, ${op}) 100%)`,
+  }
+})
+
+function addHeroSlide() {
+  if (heroDrafts.value.length >= 6) {
+    toast.error('Maksimal 6 slide Hero Banner.')
+    return
+  }
+  const idx = heroDrafts.value.length + 1
+  heroDrafts.value.push(
+    normalizeHeroDraft(
+      {
+        id: `banner-${Date.now()}`,
+        image: '/banners/hero-sakpore-front.webp',
+        badge: 'Promo Terbaru • SAKPORE',
+        titlePrefix: 'Belanja Hemat di ',
+        titleHighlight: 'Swalayan Sakpore.',
+        subtitle: 'Tulis deskripsi promo atau informasi terbaru Business Center SMKN 2 Pekalongan di sini.',
+        ctaLabel: 'Jelajahi Katalog',
+        ctaTo: '/katalog',
+        accent: 'green',
+        textAlign: 'left',
+        posX: 50,
+        posY: 50,
+        overlayOpacity: 80,
+        blurPx: 0,
+        showVignette: false,
+        showHighlights: false,
+      },
+      idx
+    )
+  )
+  selectedHeroIdx.value = heroDrafts.value.length - 1
+}
+
+function removeHeroSlide(idx) {
+  if (heroDrafts.value.length <= 1) {
+    toast.error('Minimal harus ada 1 slide Hero Banner.')
+    return
+  }
+  heroDrafts.value.splice(idx, 1)
+  if (selectedHeroIdx.value >= heroDrafts.value.length) {
+    selectedHeroIdx.value = heroDrafts.value.length - 1
+  }
+}
+
+function moveHeroSlide(idx, delta) {
+  const target = idx + delta
+  if (target < 0 || target >= heroDrafts.value.length) return
+  const [item] = heroDrafts.value.splice(idx, 1)
+  heroDrafts.value.splice(target, 0, item)
+  selectedHeroIdx.value = target
+}
+
+function handleHeroImageUpload(event) {
+  const file = event.target.files?.[0]
+  if (!file || !activeHero.value) return
+  if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) {
+    toast.error('Format foto harus JPG, PNG, atau WEBP.')
+    event.target.value = ''
+    return
+  }
+  if (file.size > 8 * 1024 * 1024) {
+    toast.error('Ukuran foto maksimal 8 MB.')
+    event.target.value = ''
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = () => {
+    if (activeHero.value) {
+      activeHero.value.image = String(reader.result || '')
+      toast.success('Foto banner dimuat ke preview. Klik "Simpan Hero Banner" untuk menerapkan.')
+    }
+  }
+  reader.readAsDataURL(file)
+  event.target.value = ''
+}
+
+async function submitHeroBanners() {
+  isSavingHero.value = true
+  try {
+    const res = await catalogStore.saveHeroBanners(heroDrafts.value)
+    if (!res.ok) {
+      toast.error(res.message)
+      return
+    }
+    syncHeroDraftsFromStore()
+    toast.success(res.message)
+  } finally {
+    isSavingHero.value = false
+  }
+}
+
+async function handleResetHeroBanners() {
+  isSavingHero.value = true
+  try {
+    const res = await catalogStore.resetHeroBanners()
+    if (!res.ok) {
+      toast.error(res.message)
+      return
+    }
+    syncHeroDraftsFromStore()
+    toast.success(res.message)
+  } finally {
+    isSavingHero.value = false
+  }
+}
 </script>
 
 <template>
@@ -613,6 +796,15 @@ async function submitCouponForm() {
       >
         <PackageCheck class="w-4 h-4" />
         Pesanan Masuk ({{ ordersStore.orders.length }})
+      </button>
+      <button
+        type="button"
+        @click="activeTab = 'hero'"
+        class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold transition-all cursor-pointer"
+        :class="activeTab === 'hero' ? 'bg-[#014530] text-white shadow-sm' : 'text-slate-600 hover:bg-slate-50'"
+      >
+        <ImageIcon class="w-4 h-4" />
+        Hero &amp; Banner ({{ heroDrafts.length }})
       </button>
     </div>
 
@@ -1599,6 +1791,396 @@ async function submitCouponForm() {
         <p class="text-sm text-slate-500">
           Lakukan transaksi di Katalog &amp; Checkout QRIS/COD untuk melihat pesanan masuk di sini.
         </p>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- TAB 5: HERO & BANNER CUSTOMIZER       -->
+    <!-- ===================================== -->
+    <section v-if="activeTab === 'hero'" class="space-y-5">
+      <!-- Top Action Bar -->
+      <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white border border-slate-200 p-4 shadow-sm">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+            <ImageIcon class="w-5 h-5 text-[#014530]" />
+            Kustomisasi Hero Banner Beranda
+          </h2>
+          <p class="text-xs text-slate-500">
+            Atur foto, posisi fokus (X/Y), letak teks kiri/kanan, kegelapan overlay, blur, vignette, dan teks setiap slide secara live.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            @click="handleResetHeroBanners"
+            :disabled="isSavingHero"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 cursor-pointer disabled:opacity-50"
+          >
+            <RotateCcw class="w-3.5 h-3.5" />
+            Reset Default
+          </button>
+          <button
+            type="button"
+            @click="submitHeroBanners"
+            :disabled="isSavingHero"
+            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#014530] hover:bg-[#012e20] text-white text-xs sm:text-sm font-extrabold shadow-sm cursor-pointer disabled:opacity-50"
+          >
+            <CheckCircle2 class="w-4 h-4" />
+            {{ isSavingHero ? 'Menyimpan...' : 'Simpan Hero Banner' }}
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Interactive Preview -->
+      <div v-if="activeHero" class="rounded-3xl overflow-hidden shadow-xl border border-slate-200">
+        <div
+          class="relative flex flex-col md:flex-row md:items-center text-white overflow-hidden min-h-[300px] md:min-h-[380px] px-6 py-8 md:px-12 md:py-12"
+          :class="[
+            activeHero.accent === 'red' ? 'bg-[#8f111a]' : 'bg-[#02241c]',
+            activeHero.textAlign === 'right' ? 'md:justify-end' : '',
+          ]"
+        >
+          <img
+            v-if="activeHero.image"
+            :src="activeHero.image"
+            :alt="activeHero.badge"
+            class="absolute inset-0 w-full h-full object-cover pointer-events-none select-none"
+            :style="activeHeroPreviewImgStyle"
+          />
+          <div class="absolute inset-0 pointer-events-none" :style="activeHeroPreviewScrimStyle" />
+          <div
+            v-if="activeHero.showVignette"
+            class="absolute inset-0 pointer-events-none"
+            style="background: radial-gradient(ellipse at center, transparent 58%, rgba(2, 24, 18, 0.42) 100%)"
+          />
+
+          <div
+            class="relative z-10 space-y-3 text-left"
+            :class="activeHero.textAlign === 'right' ? 'md:w-1/2 md:max-w-[50%]' : 'max-w-xl'"
+          >
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] font-bold tracking-[0.05em] uppercase">
+              <Sparkles class="w-3 h-3 text-amber-300 shrink-0" />
+              {{ activeHero.badge }}
+            </span>
+
+            <h3 class="font-display text-2xl sm:text-3xl lg:text-4xl font-bold leading-[1.15] tracking-[-0.02em]">
+              <span>{{ activeHero.titlePrefix }}</span>
+              <span
+                v-if="activeHero.accent === 'green'"
+                class="text-amber-300 underline decoration-[#E51F2C]/90 decoration-4 underline-offset-4"
+              >{{ activeHero.titleHighlight }}</span>
+              <span v-else class="text-amber-200">{{ activeHero.titleHighlight }}</span>
+            </h3>
+
+            <p class="text-xs sm:text-sm font-medium text-white/90 leading-relaxed max-w-lg">
+              {{ activeHero.subtitle }}
+            </p>
+
+            <div class="pt-1 flex flex-wrap items-center gap-2.5">
+              <span class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white text-[#014530] text-xs font-extrabold shadow-lg">
+                {{ activeHero.ctaLabel }}
+                <ArrowRight class="w-3.5 h-3.5" />
+              </span>
+              <span class="inline-flex items-center gap-2 px-4 py-2.5 rounded-full bg-white/15 border border-white/25 text-white text-xs font-bold">
+                Lacak Pesanan
+              </span>
+            </div>
+          </div>
+
+          <span class="absolute top-3 left-3 z-20 px-2.5 py-1 rounded-lg bg-black/50 text-[10px] font-bold uppercase tracking-wider text-emerald-200 backdrop-blur-xs">
+            Live Preview • Slide {{ selectedHeroIdx + 1 }} / {{ heroDrafts.length }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Slide Selector + Editor Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- Left Sidebar: Slide List -->
+        <div class="lg:col-span-4 space-y-3">
+          <div class="rounded-2xl bg-white border border-slate-200 p-4 space-y-3 shadow-sm">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">
+                Daftar Slide ({{ heroDrafts.length }}/6)
+              </h3>
+              <button
+                type="button"
+                @click="addHeroSlide"
+                :disabled="heroDrafts.length >= 6"
+                class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#014530] text-xs font-extrabold cursor-pointer disabled:opacity-40"
+              >
+                <Plus class="w-3.5 h-3.5" />
+                Tambah
+              </button>
+            </div>
+
+            <div class="space-y-2">
+              <div
+                v-for="(slide, idx) in heroDrafts"
+                :key="slide.id"
+                @click="selectedHeroIdx = idx"
+                class="flex items-center gap-3 p-2.5 rounded-xl border transition-all cursor-pointer"
+                :class="
+                  selectedHeroIdx === idx
+                    ? 'border-[#014530] bg-emerald-50/60 ring-1 ring-[#014530]/20'
+                    : 'border-slate-200 hover:bg-slate-50'
+                "
+              >
+                <img
+                  :src="slide.image"
+                  :alt="slide.badge"
+                  class="w-16 h-11 rounded-lg object-cover shrink-0 bg-slate-200 border border-slate-200"
+                />
+                <div class="min-w-0 flex-1">
+                  <p class="text-xs font-extrabold text-slate-900 truncate">
+                    Slide {{ idx + 1 }}: {{ slide.titleHighlight || slide.titlePrefix }}
+                  </p>
+                  <p class="text-[11px] text-slate-500 truncate">
+                    Teks {{ slide.textAlign === 'right' ? 'Kanan' : 'Kiri' }} • {{ slide.accent === 'red' ? 'Merah' : 'Hijau' }}
+                  </p>
+                </div>
+                <div class="flex flex-col gap-0.5 shrink-0" @click.stop>
+                  <button
+                    type="button"
+                    @click="moveHeroSlide(idx, -1)"
+                    :disabled="idx === 0"
+                    class="p-0.5 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
+                    title="Geser ke atas"
+                  >
+                    <ChevronUp class="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    @click="moveHeroSlide(idx, 1)"
+                    :disabled="idx === heroDrafts.length - 1"
+                    class="p-0.5 rounded hover:bg-slate-200 text-slate-500 disabled:opacity-30 cursor-pointer"
+                    title="Geser ke bawah"
+                  >
+                    <ChevronDown class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  @click.stop="removeHeroSlide(idx)"
+                  :disabled="heroDrafts.length <= 1"
+                  class="p-1.5 rounded-lg hover:bg-rose-100 text-slate-400 hover:text-[#E51F2C] disabled:opacity-30 cursor-pointer"
+                  title="Hapus slide"
+                >
+                  <Trash2 class="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Panel: Active Slide Settings -->
+        <div v-if="activeHero" class="lg:col-span-8 space-y-4">
+          <div class="rounded-2xl bg-white border border-slate-200 p-5 space-y-5 shadow-sm">
+            <!-- Section A: Foto & Framing -->
+            <div class="space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
+                1. Foto Background &amp; Posisi Fokus
+              </h3>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#014530] hover:bg-[#012e20] text-white text-xs font-extrabold cursor-pointer">
+                  <Upload class="w-3.5 h-3.5" />
+                  Upload Foto Baru
+                  <input type="file" accept="image/png,image/jpeg,image/webp" class="hidden" @change="handleHeroImageUpload" />
+                </label>
+
+                <button
+                  v-for="preset in HERO_IMAGE_PRESETS"
+                  :key="preset.url"
+                  type="button"
+                  @click="activeHero.image = preset.url"
+                  class="px-3 py-1.5 rounded-xl border text-xs font-bold transition-colors cursor-pointer"
+                  :class="
+                    activeHero.image === preset.url
+                      ? 'border-[#014530] bg-emerald-50 text-[#014530]'
+                      : 'border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600'
+                  "
+                >
+                  {{ preset.label }}
+                </button>
+              </div>
+
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Atau URL Foto Langsung</label>
+                <input
+                  v-model="activeHero.image"
+                  type="text"
+                  placeholder="/banners/hero-sakpore-front.webp"
+                  class="w-full px-3 py-2 text-xs font-mono rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#014530]"
+                />
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-1">
+                <div>
+                  <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>Posisi Foto Horizontal (X)</span>
+                    <span class="font-mono text-[#014530]">{{ activeHero.posX }}%</span>
+                  </div>
+                  <input v-model.number="activeHero.posX" type="range" min="0" max="100" step="1" class="w-full accent-[#014530]" />
+                  <div class="flex justify-between text-[10px] text-slate-400">
+                    <span>Kiri (0%)</span><span>Tengah (50%)</span><span>Kanan (100%)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>Posisi Foto Vertikal (Y)</span>
+                    <span class="font-mono text-[#014530]">{{ activeHero.posY }}%</span>
+                  </div>
+                  <input v-model.number="activeHero.posY" type="range" min="0" max="100" step="1" class="w-full accent-[#014530]" />
+                  <div class="flex justify-between text-[10px] text-slate-400">
+                    <span>Atas (0%)</span><span>Tengah (50%)</span><span>Bawah (100%)</span>
+                  </div>
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>Kegelapan Overlay Gradient</span>
+                    <span class="font-mono text-[#014530]">{{ activeHero.overlayOpacity }}%</span>
+                  </div>
+                  <input v-model.number="activeHero.overlayOpacity" type="range" min="0" max="95" step="1" class="w-full accent-[#014530]" />
+                </div>
+
+                <div>
+                  <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                    <span>Blur Foto (Remang)</span>
+                    <span class="font-mono text-[#014530]">{{ activeHero.blurPx }} px</span>
+                  </div>
+                  <input v-model.number="activeHero.blurPx" type="range" min="0" max="4" step="0.5" class="w-full accent-[#014530]" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Section B: Tata Letak & Efek -->
+            <div class="space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
+                2. Tata Letak Teks &amp; Tema Warna
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Posisi Blok Teks (Desktop)</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      @click="activeHero.textAlign = 'left'"
+                      class="px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer"
+                      :class="activeHero.textAlign === 'left' ? 'border-[#014530] bg-[#014530] text-white' : 'border-slate-200 text-slate-600'"
+                    >
+                      Kiri
+                    </button>
+                    <button
+                      type="button"
+                      @click="activeHero.textAlign = 'right'"
+                      class="px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer"
+                      :class="activeHero.textAlign === 'right' ? 'border-[#014530] bg-[#014530] text-white' : 'border-slate-200 text-slate-600'"
+                    >
+                      Kanan
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Tema Warna Overlay</label>
+                  <div class="grid grid-cols-2 gap-1.5">
+                    <button
+                      type="button"
+                      @click="activeHero.accent = 'green'"
+                      class="px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer"
+                      :class="activeHero.accent === 'green' ? 'border-[#014530] bg-[#014530] text-white' : 'border-slate-200 text-slate-600'"
+                    >
+                      Hijau
+                    </button>
+                    <button
+                      type="button"
+                      @click="activeHero.accent = 'red'"
+                      class="px-3 py-2 rounded-xl border text-xs font-extrabold cursor-pointer"
+                      :class="activeHero.accent === 'red' ? 'border-[#E51F2C] bg-[#E51F2C] text-white' : 'border-slate-200 text-slate-600'"
+                    >
+                      Merah
+                    </button>
+                  </div>
+                </div>
+
+                <div class="flex flex-col justify-end gap-2">
+                  <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                    <input v-model="activeHero.showVignette" type="checkbox" class="rounded accent-[#014530]" />
+                    Vignette Tipis di Tepi
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Section C: Konten Teks & Tombol -->
+            <div class="space-y-3">
+              <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700 border-b border-slate-100 pb-2">
+                3. Teks &amp; Tombol CTA
+              </h3>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Badge Atas</label>
+                  <input
+                    v-model="activeHero.badge"
+                    type="text"
+                    maxlength="80"
+                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#014530]"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Judul Awal (Putih)</label>
+                  <input
+                    v-model="activeHero.titlePrefix"
+                    type="text"
+                    maxlength="80"
+                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#014530]"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Judul Sorotan (Kuning)</label>
+                  <input
+                    v-model="activeHero.titleHighlight"
+                    type="text"
+                    maxlength="80"
+                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#014530]"
+                  />
+                </div>
+                <div class="sm:col-span-2">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Deskripsi Singkat</label>
+                  <textarea
+                    v-model="activeHero.subtitle"
+                    rows="2"
+                    maxlength="260"
+                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#014530]"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Label Tombol Utama</label>
+                  <input
+                    v-model="activeHero.ctaLabel"
+                    type="text"
+                    maxlength="40"
+                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:border-[#014530]"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Link Tujuan Tombol</label>
+                  <select
+                    v-model="activeHero.ctaTo"
+                    class="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 bg-white"
+                  >
+                    <option value="/katalog">Semua Katalog (/katalog)</option>
+                    <option value="/katalog?flash_sale=true">Flash Sale (/katalog?flash_sale=true)</option>
+                    <option value="/katalog?tab=mitra">Produk Mitra &amp; Siswa (/katalog?tab=mitra)</option>
+                    <option value="/lacak">Lacak Pesanan (/lacak)</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </section>
 

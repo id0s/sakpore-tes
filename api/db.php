@@ -57,6 +57,11 @@ function ensureSchemaAndSeed(PDO $pdo): void
         }
     }
 
+    $hasHeroCol = (bool) $pdo->query("SHOW COLUMNS FROM store_settings LIKE 'hero_banners_json'")->fetchColumn();
+    if (!$hasHeroCol) {
+        $pdo->exec('ALTER TABLE store_settings ADD COLUMN hero_banners_json LONGTEXT NULL AFTER courier_fee_pekalongan');
+    }
+
     $isFreshInstall = ((int) $pdo->query('SELECT COUNT(*) FROM store_settings')->fetchColumn()) === 0;
     seedAdminsIfEmpty($pdo);
     seedSettingsIfEmpty($pdo);
