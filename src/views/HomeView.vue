@@ -274,57 +274,45 @@ const adminWaUrl = computed(
             <div
               v-for="banner in HERO_BANNERS"
               :key="banner.id"
-              class="w-full shrink-0 relative flex flex-col md:flex-row md:items-center text-white overflow-hidden md:min-h-[380px] md:px-12 md:py-14 lg:py-16"
+              class="w-full shrink-0 relative flex flex-col md:grid md:grid-cols-12 md:items-center md:gap-8 lg:gap-10 text-white overflow-hidden md:min-h-[400px] md:px-10 lg:px-12 md:pt-10 md:pb-14"
               :class="
                 banner.accent === 'red'
-                  ? 'bg-[#8f111a]'
-                  : 'bg-[#012e20]'
+                  ? 'bg-gradient-to-br from-[#780e16] via-[#9a121c] to-[#b41722]'
+                  : 'bg-gradient-to-br from-[#01281c] via-[#013b29] to-[#024d36]'
               "
             >
+              <!-- Subtle decorative radial highlight -->
+              <div
+                class="hidden md:block absolute -right-24 -top-24 w-96 h-96 rounded-full blur-3xl opacity-25 pointer-events-none"
+                :class="banner.accent === 'red' ? 'bg-amber-400' : 'bg-emerald-400'"
+              />
+
               <!-- Mobile Top Visual Banner -->
-              <div v-if="banner.image" class="relative h-44 sm:h-52 w-full md:hidden overflow-hidden">
+              <div v-if="banner.image" class="relative h-48 sm:h-56 w-full md:hidden overflow-hidden">
                 <img
                   :src="banner.image"
                   :alt="banner.badge"
                   draggable="false"
-                  class="w-full h-full object-cover object-right pointer-events-none select-none"
+                  class="w-full h-full object-cover object-center pointer-events-none select-none"
                 />
                 <div
                   class="absolute inset-0 pointer-events-none"
                   :class="
                     banner.accent === 'red'
-                      ? 'bg-gradient-to-t from-[#8f111a] via-[#8f111a]/25 to-transparent'
-                      : 'bg-gradient-to-t from-[#012e20] via-[#012e20]/25 to-transparent'
+                      ? 'bg-gradient-to-t from-[#780e16] via-[#780e16]/20 to-transparent'
+                      : 'bg-gradient-to-t from-[#01281c] via-[#01281c]/20 to-transparent'
                   "
                 />
               </div>
 
-              <!-- Desktop Full-Bleed Background Illustration -->
-              <img
-                v-if="banner.image"
-                :src="banner.image"
-                :alt="banner.badge"
-                draggable="false"
-                class="hidden md:block absolute inset-0 w-full h-full object-cover object-right pointer-events-none select-none"
-              />
-
-              <!-- Desktop Editorial Scrim -->
-              <div
-                class="hidden md:block absolute inset-0 pointer-events-none"
-                :class="
-                  banner.accent === 'red'
-                    ? 'bg-gradient-to-r from-[#7f0f17]/95 via-[#b91520]/70 to-[#014530]/20'
-                    : 'bg-gradient-to-r from-[#01281c]/95 via-[#014530]/72 to-[#014530]/15'
-                "
-              />
-
-              <div class="relative z-10 max-w-xl px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
-                <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase shadow-xs">
+              <!-- Left Column: Editorial Copy & CTAs -->
+              <div class="relative z-10 md:col-span-6 px-5 pt-2 pb-12 sm:px-8 md:p-0 space-y-3 sm:space-y-4">
+                <span class="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-full bg-white/12 backdrop-blur-md border border-white/20 text-[10px] sm:text-[11px] font-bold tracking-[0.05em] uppercase">
                   <Sparkles class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 shrink-0" />
                   {{ banner.badge }}
                 </span>
 
-                <h1 class="font-display text-2xl sm:text-4xl lg:text-[46px] font-bold leading-[1.15] tracking-[-0.02em] text-balance drop-shadow-sm">
+                <h1 class="font-display text-2xl sm:text-4xl lg:text-[42px] font-bold leading-[1.14] tracking-[-0.02em] text-balance">
                   <span>{{ banner.titlePrefix }}</span>
                   <span
                     class="text-amber-300 underline decoration-[#E51F2C]/90 decoration-4 underline-offset-4"
@@ -333,7 +321,7 @@ const adminWaUrl = computed(
                   <span v-else class="text-amber-200">{{ banner.titleHighlight }}</span>
                 </h1>
 
-                <p class="text-xs sm:text-[15px] font-medium text-white/90 leading-relaxed max-w-lg drop-shadow-xs">
+                <p class="text-xs sm:text-[15px] font-medium text-white/85 leading-relaxed max-w-lg">
                   {{ banner.subtitle }}
                 </p>
 
@@ -342,7 +330,7 @@ const adminWaUrl = computed(
                   <span
                     v-for="tag in banner.highlights"
                     :key="tag"
-                    class="px-2.5 py-1 rounded-lg bg-black/25 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-emerald-50"
+                    class="px-2.5 py-1 rounded-lg bg-black/20 border border-white/15 text-[11px] font-semibold text-emerald-50"
                   >
                     ✓ {{ tag }}
                   </span>
@@ -358,10 +346,22 @@ const adminWaUrl = computed(
                   </RouterLink>
                   <RouterLink
                     to="/lacak"
-                    class="inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl bg-white/15 hover:bg-white/25 backdrop-blur-sm border border-white/25 text-white text-xs sm:text-sm font-bold transition-colors"
+                    class="inline-flex items-center gap-2 px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl bg-white/12 hover:bg-white/22 border border-white/20 text-white text-xs sm:text-sm font-bold transition-colors"
                   >
                     Lacak Pesanan
                   </RouterLink>
+                </div>
+              </div>
+
+              <!-- Right Column (Desktop): Clean Unobstructed Photo Showcase -->
+              <div v-if="banner.image" class="hidden md:block md:col-span-6 relative z-10">
+                <div class="relative rounded-2xl overflow-hidden border border-white/15 bg-black/20 shadow-2xl ring-1 ring-inset ring-white/10 aspect-[4/3] max-h-[330px] w-full">
+                  <img
+                    :src="banner.image"
+                    :alt="banner.badge"
+                    draggable="false"
+                    class="w-full h-full object-cover object-center pointer-events-none select-none"
+                  />
                 </div>
               </div>
             </div>
